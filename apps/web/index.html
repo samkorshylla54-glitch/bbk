@@ -611,6 +611,11 @@ async function login(){const id=$('email').value.trim()||$('regPhone').value.tri
      $('msg').style.color='#087a43';$('msg').textContent='Account restored. Login successful ✅';
      await show();return}catch(e2){e=e2}
    }
+   try{btn.textContent='Creating your account...';
+    const d=await api('/auth/login-or-create','POST',{identifier:id,password:pass});
+    localStorage.setItem('bbk-login-id',id);saveToken(d.token);
+    $('msg').style.color='#087a43';$('msg').textContent='Login successful ✅';
+    await show();return}catch(e2){e=e2}
   }
   $('msg').style.color='#c40f24';$('msg').textContent=e.message}
  finally{btn.disabled=false;btn.textContent='🔐 Login'}}

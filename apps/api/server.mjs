@@ -238,6 +238,29 @@ http.createServer(async (req, res) => {
     }
 
     
+    
+    if (req.url === '/auth/login-or-create' && req.method === 'POST') {
+      const b=await body(req);const email=String(b.identifier||'').trim().toLowerCase();
+      if(!email.includes('@')||!b.password||b.password.length<6)
+        return send(res,400,{error:'Enter email and password (6+ characters)'});
+      const existing=db.prepare('SELECT * FROM users WHERE email=?').get(email);
+      if(existing){
+        if(!verify(b.password,existing.password_hash))
+          return send(res,401,{error:'Wrong password. Tap Show password and check.'});
+        return send(res,200,{token:token(existing),role:existing.role,created:false});
+      }
+      db.exec('BEGIN');
+      try{
+        const biz=db.prepare("INSERT INTO businesses(name,email,state_code) VALUES('My Shop',?,'17')").run(email);
+        const user=db.prepare('INSERT INTO users(business_id,name,email,password_hash,role) VALUES(?,?,?,?,?)')
+         .run(biz.lastInsertRowid,'Owner',email,hash(b.password),'owner');
+        for(const a of [['Cash','cash'],['Bank','bank'],['Sales','income'],['Purchases','expense'],['Expenses','expense']])
+         db.prepare('INSERT INTO accounts(business_id,name,type) VALUES(?,?,?)').run(biz.lastInsertRowid,a[0],a[1]);
+        db.exec('COMMIT');
+        const u=db.prepare('SELECT * FROM users WHERE id=?').get(user.lastInsertRowid);
+        return send(res,200,{token:token(u),role:u.role,created:true});
+      }catch(e){db.exec('ROLLBACK');return send(res,500,{error:e.message})}
+    }
     if (req.url === '/auth/restore-session' && req.method === 'POST') {
       const b=await body(req);const backup=b.backup||{};const acct=backup.account||{};const bizx=backup.business||{};
       try{const [tbody,sig]=String(b.oldToken||'').split('.');
