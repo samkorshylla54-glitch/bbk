@@ -781,7 +781,7 @@ function cartTotals(){let sub=0,tax=0,itemDiscount=0;cart.forEach(x=>{const line
  if($('isGst').checked)tax+=Math.round((line-d)*(x.gstRate??x.p.gst_rate??0)/100)});
  const discount=Math.min(sub-itemDiscount,paise($('discount').value))+itemDiscount;const total=sub-discount+tax;
  const paid=$('docType').value==='estimate'?0:($('billPaid').value===''?total:paise($('billPaid').value));
- return{sub,tax,discount,total,paid,balance:total-paid}}
+ return{sub,tax,discount,overallDiscount:discount-itemDiscount,total,paid,balance:total-paid}}
 function renderCart(){
  $('cart').innerHTML=cart.size?[...cart.values()].map(x=>`<div class="cartrow">
  <div><b>${esc(x.p.name)}</b><br><small class="muted">${inr(x.rate)} × ${x.qty} ${esc(x.unit||x.p.unit||'pcs')}${x.discountPaise?' · Disc '+inr(x.discountPaise):''}${x.gstRate?' · GST '+x.gstRate+'%':''}</small></div>
@@ -798,7 +798,7 @@ function renderTotals(){const t=cartTotals();
 async function makeBill(){if(!cart.size)return alert('Add at least one item');
  const t=cartTotals();
  const payload={doc_type:$('docType').value,party_id:$('billParty').value?+$('billParty').value:null,
-  is_gst:$('isGst').checked,discount_paise:t.discount,paid_paise:t.paid,method:$('payMethod').value,
+  is_gst:$('isGst').checked,discount_paise:t.overallDiscount,paid_paise:t.paid,method:$('payMethod').value,
   place_of_supply:biz.state_code||'17',
   items:[...cart.values()].map(x=>({product_id:x.p.id,description:x.p.name,hsn:x.p.hsn,qty:x.qty,rate_paise:x.rate,discount_paise:x.discountPaise||0,gst_rate:x.gstRate??x.p.gst_rate??0}))};
  try{const wasEditing=editingInvoiceId;
@@ -827,7 +827,7 @@ function billRow(i){const party=parties.find(p=>p.id===i.party_id);
  <small class="muted">${i.date} · ${party?esc(party.name):'Walk-in'} · ${i.status} · Balance ${inr(i.total_paise-i.paid_paise)}</small></div>
  <div style="text-align:right"><b>${inr(i.total_paise)}</b><br>
  ${i.status!=='paid'&&i.status!=='cancelled'?`<button class="smallbtn greenb" onclick="payBill(${i.id},${i.total_paise},${i.paid_paise})">Pay</button>`:''}
- ${i.status!=='cancelled'?`<button class="smallbtn" onclick="editInvoice(${i.id})">Edit</button>`:''}
+ ${i.status!=='cancelled'?`<button class="smallbtn" style="background:#fff3cd;color:#8a5a00" onclick="editInvoice(${i.id})">✏️ Edit ${esc(i.doc_type)}</button>`:''}
  <button class="smallbtn greenb" onclick="sharePdfBill(${i.id})">WA PDF</button>
  <button class="smallbtn" onclick="downloadPdfBill(${i.id})">PDF</button>
  <button class="smallbtn" onclick="printBill(${i.id})">Print</button>
@@ -1021,11 +1021,11 @@ async function editInvoice(id){try{const inv=await api('/invoices/'+id);
  for(const item of inv.items){let p=products.find(x=>x.id===item.product_id);
   if(!p)p={id:item.product_id||('old-'+item.id),name:item.description,hsn:item.hsn,gst_rate:item.gst_rate,
    sale_price_paise:item.rate_paise,purchase_price_paise:item.rate_paise,stock:0,unit:'pcs'};
-  cart.set(p.id,{p,qty:item.qty,rate:item.rate_paise})}
- $('discount').value=inv.discount_paise?inv.discount_paise/100:'';$('billPaid').value=inv.paid_paise/100;
+  cart.set(p.id,{p,qty:item.qty,rate:item.rate_paise,gstRate:item.gst_rate||0,discountPaise:item.discount_paise||0,unit:item.unit||p.unit||'pcs'})}
+ const itemDisc=inv.items.reduce((sum,x)=>sum+(x.discount_paise||0),0);$('discount').value=Math.max(0,(inv.discount_paise||0)-itemDisc)/100||'';$('billPaid').value=inv.paid_paise/100;
  $('isGst').checked=!!inv.is_gst;$('saveBillBtn').textContent='Update Bill '+inv.number;
  $('cancelBillEditBtn').classList.remove('hidden');renderItemPicker();renderCart();go('billing');
- alert('Editing '+inv.number+'. Change items, quantity, party, discount or paid, then tap Update Bill.')}
+ alert('Editing '+inv.number+'. Change customer, items, quantity, rate, discount, GST or paid amount, then tap Update Bill. Stock will correct automatically.')}
  catch(e){alert(e.message)}}
 function cancelEditInvoice(){editingInvoiceId=null;cart.clear();$('discount').value='';$('billPaid').value='';
  $('saveBillBtn').textContent='Save Bill';$('cancelBillEditBtn').classList.add('hidden');renderCart()}
