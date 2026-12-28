@@ -96,11 +96,13 @@ http.createServer(async (req, res) => {
     if (req.url === '/auth/register' && req.method === 'POST') {
       const b = await body(req);
       if (!b.businessName || !b.name || !b.email || !b.password || b.password.length < 6)
-        return send(res, 400, {error:'businessName, name, email and password (6+ chars) required'});
+        return send(res, 400, {error:'Business name, your name, email and password (6+ chars) required'});
+      const existing=db.prepare('SELECT id FROM users WHERE email=?').get(String(b.email).trim().toLowerCase());
+      if (existing) return send(res,409,{error:'Account already exists. Tap Login tab and login with email/mobile + password.',code:'ACCOUNT_EXISTS'});
       const biz = db.prepare('INSERT INTO businesses(name,phone,gstin,state_code) VALUES(?,?,?,?)')
-        .run(b.businessName, b.phone||null, b.gstin||null, b.stateCode||'17');
+        .run(b.businessName, b.phone?normalizePhone(b.phone):null, b.gstin||null, b.stateCode||'17');
       const user = db.prepare('INSERT INTO users(business_id,name,email,phone,password_hash,role) VALUES(?,?,?,?,?,?)')
-        .run(biz.lastInsertRowid, b.name, b.email.toLowerCase(), b.phone||null, hash(b.password), 'owner');
+        .run(biz.lastInsertRowid, b.name, String(b.email).trim().toLowerCase(), b.phone?normalizePhone(b.phone):null, hash(b.password), 'owner');
       for (const [n,k] of [['Cash','cash'],['Bank','bank'],['Sales','income'],['Purchases','expense'],['Expenses','expense']])
         db.prepare('INSERT INTO accounts(business_id,name,kind) VALUES(?,?,?)').run(biz.lastInsertRowid,n,k);
       db.prepare('INSERT INTO audit_logs(business_id,user_id,action) VALUES(?,?,?)').run(biz.lastInsertRowid,user.lastInsertRowid,'register');
@@ -108,9 +110,11 @@ http.createServer(async (req, res) => {
     }
     if (req.url === '/auth/login' && req.method === 'POST') {
       const b = await body(req);
-      const identifier=b.identifier||b.email||b.phone||'';
+      const identifier=String(b.identifier||b.email||b.phone||'').trim();
+      if (!identifier || !b.password) return send(res,400,{error:'Enter email/mobile and password'});
       const u = findResetUser(identifier);
-      if (!u || !verify(b.password||'', u.password_hash)) return send(res, 401, {error:'Invalid email/mobile or password'});
+      if (!u) return send(res,401,{error:'Account not found. Check email/mobile, or tap New Account and register with same email to restore spare parts.',code:'ACCOUNT_NOT_FOUND'});
+      if (!verify(b.password||'', u.password_hash)) return send(res, 401, {error:'Wrong password. Tap Show password and check, or use Forgot Password.'});
       return send(res, 200, {token: token(u), role: u.role});
     }
     if (req.url === '/auth/otp-status' && req.method === 'GET') {
