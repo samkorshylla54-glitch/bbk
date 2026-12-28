@@ -8,7 +8,7 @@ db.exec(fs.readFileSync(new URL('../../db/migrations/001_init.sql', import.meta.
   const cols = db.prepare('PRAGMA table_info(businesses)').all().map(c=>c.name);
   if (!cols.includes('invoice_style')) db.exec('ALTER TABLE businesses ADD COLUMN invoice_style TEXT');
   if (!cols.includes('reminder_settings')) db.exec('ALTER TABLE businesses ADD COLUMN reminder_settings TEXT');
-  for(const c of ['city','district','pin_code','landmark'])
+  for(const c of ['city','district','pin_code','landmark','phone2','description','logo'])
     if(!cols.includes(c)) db.exec('ALTER TABLE businesses ADD COLUMN '+c+' TEXT');
   const userCols = db.prepare('PRAGMA table_info(users)').all().map(c=>c.name);
   if (!userCols.includes('phone')) db.exec('ALTER TABLE users ADD COLUMN phone TEXT');
@@ -346,9 +346,9 @@ http.createServer(async (req, res) => {
       if(upi && !/^[A-Za-z0-9._-]{2,}@[A-Za-z]{2,}$/.test(upi))
         return send(res,400,{error:'UPI ID looks wrong. Example: name@okhdfcbank or leave blank.'});
       db.prepare(`UPDATE businesses SET name=?,address=?,city=?,district=?,pin_code=?,landmark=?,phone=?,email=?,gstin=?,state_code=?,upi_id=?,
-        allow_negative_stock=?,allow_credit_sale=?,invoice_prefix=?,invoice_style=? WHERE id=?`)
+        allow_negative_stock=?,allow_credit_sale=?,invoice_prefix=?,invoice_style=?,phone2=?,description=?,logo=? WHERE id=?`)
         .run(String(b.name).trim(),String(b.address).trim(),String(b.city||'').trim()||null,String(b.district).trim(),String(b.pin_code).trim(),String(b.landmark||'').trim()||null,phone,b.email||null,gstin||null,b.state_code||(gstin?gstin.slice(0,2):'17'),upi||null,
-             b.allow_negative_stock?1:0,b.allow_credit_sale?1:0,b.invoice_prefix||'INV-',b.invoice_style?JSON.stringify(b.invoice_style):null,u.biz);
+             b.allow_negative_stock?1:0,b.allow_credit_sale?1:0,b.invoice_prefix||'INV-',b.invoice_style?JSON.stringify(b.invoice_style):null,normalizePhone(b.phone2||'')||null,String(b.description||'').trim()||null,b.logo||null,u.biz);
       db.prepare('UPDATE users SET phone=? WHERE id=?').run(phone,u.id);
       return send(res, 200, db.prepare('SELECT * FROM businesses WHERE id=?').get(u.biz));
     }
