@@ -49,6 +49,11 @@ http.createServer(async (req, res) => {
       return send(res, 200, {token: token(u), role: u.role});
     }
     const u = auth(req); if (!u) return send(res, 401, {error:'Login required'});
+    // Render free disk can reset on redeploy. A signed old token must not pass
+    // when its user/business no longer exists (that caused FK errors on save).
+    const account = db.prepare(`SELECT users.id FROM users JOIN businesses ON businesses.id=users.business_id
+      WHERE users.id=? AND users.business_id=?`).get(u.id,u.biz);
+    if (!account) return send(res, 401, {error:'Server updated and old login expired. Please register/login again.',code:'SESSION_RESET'});
     if (req.url === '/business' && req.method === 'GET')
       return send(res, 200, db.prepare('SELECT * FROM businesses WHERE id=?').get(u.biz));
     if (req.url === '/business' && req.method === 'PUT') {
@@ -302,13 +307,84 @@ http.createServer(async (req, res) => {
       const tables=['parties','products','invoices','payments','expenses','stock_movements'];
       const out={exportedAt:new Date().toISOString(),businessId:u.biz};
       out.business=db.prepare('SELECT * FROM businesses WHERE id=?').get(u.biz);
+      out.invoice_items=db.prepare(`SELECT ii.* FROM invoice_items ii JOIN invoices i ON i.id=ii.invoice_id WHERE i.business_id=?`).all(u.biz);
       for(const t of tables){ try{ out[t]=db.prepare(`SELECT * FROM ${t} WHERE business_id=?`).all(u.biz)
         .map(r=>{const c={...r}; delete c.password_hash; return c;}); }catch{ out[t]=[]; } }
       return send(res,200,out);
+    }
+    if (req.url === '/restore' && req.method === 'POST') {
+      if (u.role !== 'owner') return send(res, 403, {error:'Owner only'});
+      const b = await body(req);
+      const existing = db.prepare('SELECT (SELECT COUNT(*) FROM products WHERE business_id=?) AS products,(SELECT COUNT(*) FROM invoices WHERE business_id=?) AS invoices').get(u.biz,u.biz);
+      if (existing.products || existing.invoices)
+        return send(res, 409, {error:'Restore is only for an empty business account.'});
+      const partyMap=new Map(), productMap=new Map(), invoiceMap=new Map();
+      db.exec('BEGIN');
+      try {
+        if (b.business) {
+          const x=b.business;
+          db.prepare(`UPDATE businesses SET name=?,address=?,phone=?,email=?,gstin=?,state_code=?,upi_id=?,
+            allow_negative_stock=?,allow_credit_sale=?,invoice_prefix=?,invoice_next=?,invoice_style=? WHERE id=?`)
+            .run(x.name||'My Shop',x.address||null,x.phone||null,x.email||null,x.gstin||null,x.state_code||'17',x.upi_id||null,
+                 x.allow_negative_stock?1:0,x.allow_credit_sale===0?0:1,x.invoice_prefix||'INV-',x.invoice_next||1,
+                 x.invoice_style||null,u.biz);
+        }
+        for (const x of b.parties||[]) {
+          const r=db.prepare(`INSERT INTO parties(business_id,kind,name,phone,address,gstin,state_code,opening_balance_paise)
+            VALUES(?,?,?,?,?,?,?,?)`).run(u.biz,x.kind||'customer',x.name,x.phone||null,x.address||null,x.gstin||null,x.state_code||null,x.opening_balance_paise||0);
+          partyMap.set(x.id,Number(r.lastInsertRowid));
+        }
+        for (const x of b.products||[]) {
+          const r=db.prepare(`INSERT INTO products(business_id,name,sku,barcode,hsn,gst_rate,purchase_price_paise,
+            sale_price_paise,mrp_paise,opening_stock,min_stock,unit,avg_cost_paise) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+            .run(u.biz,x.name,x.sku||null,x.barcode||null,x.hsn||null,x.gst_rate||0,x.purchase_price_paise||0,
+                 x.sale_price_paise||0,x.mrp_paise||0,x.opening_stock||0,x.min_stock||0,x.unit||'pcs',x.avg_cost_paise||x.purchase_price_paise||0);
+          productMap.set(x.id,Number(r.lastInsertRowid));
+        }
+        for (const x of b.invoices||[]) {
+          const r=db.prepare(`INSERT INTO invoices(business_id,party_id,doc_type,number,date,place_of_supply,is_gst,
+            subtotal_paise,discount_paise,taxable_paise,cgst_paise,sgst_paise,igst_paise,round_off_paise,
+            total_paise,paid_paise,status,terms,created_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+            .run(u.biz,x.party_id?partyMap.get(x.party_id)||null:null,x.doc_type||'sale',x.number,x.date,x.place_of_supply||'17',
+                 x.is_gst===0?0:1,x.subtotal_paise||0,x.discount_paise||0,x.taxable_paise||0,x.cgst_paise||0,x.sgst_paise||0,
+                 x.igst_paise||0,x.round_off_paise||0,x.total_paise||0,x.paid_paise||0,x.status||'open',x.terms||null,u.id);
+          invoiceMap.set(x.id,Number(r.lastInsertRowid));
+        }
+        for (const x of b.invoice_items||[]) {
+          if (!invoiceMap.has(x.invoice_id)) continue;
+          db.prepare(`INSERT INTO invoice_items(invoice_id,product_id,description,hsn,qty,rate_paise,discount_paise,
+            gst_rate,taxable_paise,cgst_paise,sgst_paise,igst_paise,amount_paise) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+            .run(invoiceMap.get(x.invoice_id),x.product_id?productMap.get(x.product_id)||null:null,x.description,x.hsn||null,
+                 x.qty||0,x.rate_paise||0,x.discount_paise||0,x.gst_rate||0,x.taxable_paise||0,x.cgst_paise||0,
+                 x.sgst_paise||0,x.igst_paise||0,x.amount_paise||0);
+        }
+        for (const x of b.payments||[]) {
+          db.prepare(`INSERT INTO payments(business_id,invoice_id,party_id,direction,amount_paise,method,date,note)
+            VALUES(?,?,?,?,?,?,?,?)`).run(u.biz,x.invoice_id?invoiceMap.get(x.invoice_id)||null:null,
+            x.party_id?partyMap.get(x.party_id)||null:null,x.direction||'in',x.amount_paise||0,x.method||'Cash',x.date,x.note||null);
+        }
+        for (const x of b.expenses||[]) {
+          db.prepare(`INSERT INTO expenses(business_id,category,amount_paise,gst_paise,method,date,note)
+            VALUES(?,?,?,?,?,?,?)`).run(u.biz,x.category||'Other',x.amount_paise||0,x.gst_paise||0,x.method||'Cash',x.date,x.note||null);
+        }
+        for (const x of b.stock_movements||[]) {
+          if (!productMap.has(x.product_id)) continue;
+          db.prepare(`INSERT INTO stock_movements(business_id,product_id,qty,rate_paise,kind,ref_type,ref_id,note)
+            VALUES(?,?,?,?,?,?,?,?)`).run(u.biz,productMap.get(x.product_id),x.qty||0,x.rate_paise||0,x.kind||'adjust',
+            x.ref_type||null,x.ref_id?invoiceMap.get(x.ref_id)||null:null,x.note||null);
+        }
+        db.prepare('INSERT INTO audit_logs(business_id,user_id,action) VALUES(?,?,?)').run(u.biz,u.id,'restore-backup');
+        db.exec('COMMIT');
+      } catch(e) { db.exec('ROLLBACK'); throw e; }
+      return send(res,200,{ok:true,products:productMap.size,invoices:invoiceMap.size,parties:partyMap.size});
     }
     if (req.url === '/ai/status')
       return send(res,200,{configured:!!process.env.NVIDIA_API_KEY,model:process.env.NVIDIA_MODEL||'moonshotai/kimi-k3.1-pro',
         note:'AI is optional. BBK works fully if AI is down. Key stays on backend only.'});
     return send(res, 404, {error:'Not found'});
-  } catch (e) { return send(res, 500, {error: String(e.message||e)}); }
+  } catch (e) {
+    const msg=String(e.message||e);
+    if (msg.includes('FOREIGN KEY')) return send(res, 400, {error:'This record belongs to an old/expired account. Please logout, register/login again, then retry.'});
+    return send(res, 500, {error: msg});
+  }
 }).listen(process.env.PORT || 4000, () => console.log('BBK API on :' + (process.env.PORT||4000)));
