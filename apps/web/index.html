@@ -622,7 +622,7 @@ async function importLoginBackup(input){const file=input.files?.[0];if(!file)ret
   alert('Account imported ✅ Your items will restore now.');
   await show()}
  catch(e){alert('Import failed: '+e.message)}}
-function toggleForgot(){$('forgotBox').classList.toggle('hidden');
+async function toggleForgot(){$('forgotBox').classList.toggle('hidden');
  if(!$('forgotId').value)$('forgotId').value=$('email').value||$('regPhone').value||'';
  try{const st=await api('/auth/otp-status');
   $('otpStatus').textContent='Email OTP: '+(st.emailConfigured?'ready ✅':'not connected yet')+
