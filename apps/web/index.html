@@ -80,8 +80,21 @@ input[type=color]{height:42px;padding:4px}
 <div class="grid2"><button id="loginTab" class="btn btn2" onclick="setAuthMode('login')">Login</button>
 <button id="registerTab" class="btn ghost" onclick="setAuthMode('register')">New Account</button></div>
 <div id="registerFields" class="hidden">
-<input id="biz" placeholder="Business name"><input id="name" placeholder="Your name">
-<input id="regPhone" placeholder="Mobile number (for login / OTP reset)"></div>
+<p class="muted"><b>Business Profile</b> — this prints on invoice PDF.</p>
+<input id="biz" placeholder="Business name *">
+<input id="name" placeholder="Owner name *">
+<input id="regPhone" inputmode="tel" placeholder="Business phone / WhatsApp *">
+<textarea id="regAddress" placeholder="Business address *"></textarea>
+<div class="two"><input id="regGstin" placeholder="GSTIN (if GST registered)" style="text-transform:uppercase">
+<input id="regUpi" placeholder="UPI ID (for payment)"></div>
+<div class="two"><select id="regState">
+<option value="17">Meghalaya (17)</option><option value="18">Assam (18)</option>
+<option value="07">Delhi (07)</option><option value="27">Maharashtra (27)</option>
+<option value="29">Karnataka (29)</option><option value="33">Tamil Nadu (33)</option>
+<option value="19">West Bengal (19)</option><option value="09">Uttar Pradesh (09)</option>
+<option value="24">Gujarat (24)</option><option value="08">Rajasthan (08)</option>
+</select><input id="regPin" inputmode="numeric" placeholder="PIN code"></div>
+</div>
 <input id="email" placeholder="Email or mobile number">
 <input id="pass" type="password" placeholder="Password" onkeydown="if(event.key==='Enter')login()">
 <button id="createBtn" class="btn hidden" onclick="register()">Create Account</button>
@@ -106,7 +119,7 @@ input[type=color]{height:42px;padding:4px}
 </div><p id="msg" class="red"></p></section>
 
 <section id="app" class="hidden">
-<div id="pendingBox" class="banner hidden"></div>
+<div id="pendingBox" class="banner hidden"></div><div id="profileBox" class="banner hidden"></div>
 
 <div class="view on" id="view-home">
 <div class="tabs"><button class="on">Transactions</button><button onclick="go('parties')">Parties</button></div>
@@ -197,7 +210,7 @@ input[type=color]{height:42px;padding:4px}
 <p id="backupStatus" class="muted"></p>
 <pre id="report"></pre></div>
 
-<div class="card"><h3>🏪 Business Settings</h3>
+<div class="card"><h3>🏪 Business Profile / Settings</h3><p class="muted">Business name, phone, address, GSTIN and UPI ID print on invoice PDF.</p>
 <input id="setName" placeholder="Business name"><input id="setPhone" placeholder="Phone / WhatsApp">
 <input id="setAddress" placeholder="Address"><div class="two"><input id="setGstin" placeholder="GSTIN"><input id="setUpi" placeholder="UPI ID"></div>
 <div class="two"><input id="setState" placeholder="State code (Meghalaya 17)"><input id="setPrefix" placeholder="Bill prefix (INV-)"></div>
@@ -294,7 +307,7 @@ function setAuthMode(mode){const reg=mode==='register';
  $('registerTab').className='btn '+(reg?'btn2':'ghost');
  $('email').placeholder=reg?'Email address':'Email or mobile number';
  $('msg').textContent=''}
-async function register(){try{const d=await api('/auth/register','POST',{businessName:$('biz').value,name:$('name').value,email:$('email').value,phone:$('regPhone').value,password:$('pass').value});
+async function register(){try{const d=await api('/auth/register','POST',{businessName:$('biz').value,name:$('name').value,email:$('email').value,phone:$('regPhone').value,address:$('regAddress').value+($('regPin').value?' - '+$('regPin').value:''),gstin:$('regGstin').value,upi_id:$('regUpi').value,stateCode:$('regState').value,password:$('pass').value});
  token=d.token;localStorage.setItem('bbk-token',token);await show()}catch(e){$('msg').style.color='#c40f24';$('msg').textContent=e.message;if(e.code==='ACCOUNT_EXISTS')setAuthMode('login')}}
 async function login(){const id=$('email').value.trim()||$('regPhone').value.trim();
  const pass=$('pass').value;const btn=$('loginBtn');
@@ -363,7 +376,14 @@ async function restorePhoneBackup(manual){const snap=phoneSnapshot();
  if(products.length||invoices.length)return alert('Restore works only in an empty account, so current data is not overwritten.');
  if(manual&&!confirm('Restore phone auto-backup now?'))return;
  try{await api('/restore','POST',snap);alert('Backup restored ✅');await show()}catch(e){alert(e.message)}}
-function renderAll(){renderDash();renderInsights();renderItemPicker();renderCart();renderBills();renderProducts();renderParties();renderExpenses();fillPartySelect()}
+
+function renderProfileBox(){if(!biz)return;const missing=[];
+ if(!biz.phone)missing.push('phone');if(!biz.address)missing.push('address');
+ if(!biz.gstin)missing.push('GSTIN');if(!biz.upi_id)missing.push('UPI ID');
+ const box=$('profileBox');box.classList.toggle('hidden',!missing.length);
+ if(missing.length)box.innerHTML=`🏪 Complete business profile: add ${missing.join(', ')} for proper invoice.
+ <button class="smallbtn" onclick="go('more')">Add Now</button>`}
+function renderAll(){renderProfileBox();renderDash();renderInsights();renderItemPicker();renderCart();renderBills();renderProducts();renderParties();renderExpenses();fillPartySelect()}
 function renderDash(){
  const cards=[["You'll Get",inr(dash.receivablesPaise),'green'],["You'll Give",inr(dash.payablesPaise),'red'],
  ['Today Sale',inr(dash.todaySalesPaise),'blue'],['Month Sale',inr(dash.monthSalesPaise),'blue'],
