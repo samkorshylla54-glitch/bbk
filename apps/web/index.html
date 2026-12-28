@@ -218,6 +218,9 @@ body.darkbbk{background:#101827;color:#eef3ff}body.darkbbk .card{background:#1a2
 <button class="btn ghost" style="margin-top:4px" onclick="scanBarcode('billing')">📷 Scan Item</button></div>
 <div class="two"><button class="btn btn2" onclick="scanBarcode('invoice')">🧾 Scan Invoice</button>
 <button class="btn btn3" onclick="scanBarcode('stock')">📦 Scan & Add Stock</button></div>
+<label class="btn" style="display:block;text-align:center">🤖 AI Scan Supplier Invoice & Add Stock
+<input type="file" accept="image/*" capture="environment" class="hidden" onchange="aiScanInvoice(this)"></label>
+<div id="aiScanResult"></div>
 <button class="btn" id="addItemsBtn" onclick="openSaleItemModal()">＋ Add Items to Sale</button>
 <div id="itemPicker"></div>
 <h4>Cart</h4><div id="cart"></div>
@@ -1310,6 +1313,60 @@ async function handleScannedBarcode(code,target){
  $('itemSearch').value=code;renderItemPicker();go('billing');
  if(p){addToCart(p.id);alert('Added to bill: '+p.name)}
  else alert('Barcode scanned: '+code+'. No item with this barcode yet. Add it in Items with this barcode.')}
+
+let aiScanItems=[],aiScanDistributor=null;
+async function aiScanInvoice(input){const file=input.files?.[0];if(!file)return;
+ const box=$('aiScanResult');box.innerHTML='<div class="banner">🤖 AI reading invoice photo… first time may take 20-40 seconds.</div>';
+ try{
+  await loadScriptOnce('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
+  const result=await Tesseract.recognize(file,'eng');
+  const text=result.data.text||'';parseAiInvoice(text);
+ }catch(e){box.innerHTML='<div class="banner">AI could not read photo. Take clear straight photo in good light and try again.</div>'}}
+function parseAiInvoice(text){const lower=text.toLowerCase();
+ aiScanDistributor=parties.find(p=>['supplier','both'].includes(p.kind)&&
+  lower.includes(p.name.toLowerCase()))||
+  parties.find(p=>['supplier','both'].includes(p.kind)&&
+   p.name.toLowerCase().split(/\s+/).some(w=>w.length>3&&lower.includes(w)))||null;
+ const lines=text.split(/\n/).map(x=>x.trim()).filter(Boolean);
+ aiScanItems=[];
+ for(const product of products){
+  const name=product.name.toLowerCase();
+  const line=lines.find(l=>l.toLowerCase().includes(name))||
+   lines.find(l=>name.split(/\s+/).filter(w=>w.length>2).every(w=>l.toLowerCase().includes(w)));
+  if(!line)continue;
+  const nums=(line.match(/\d+(?:\.\d+)?/g)||[]).map(Number).filter(n=>n>0&&n<10000);
+  let qty=nums.length?nums[0]:1;
+  // quantity is usually small; avoid price/year
+  const small=nums.filter(n=>n<=500);if(small.length)qty=small[0];
+  aiScanItems.push({product,qty,line})}
+ const box=$('aiScanResult');
+ if(!aiScanItems.length){box.innerHTML=`<div class="card"><h3>🤖 AI Scan Result</h3>
+  <p>Distributor: <b>${aiScanDistributor?esc(aiScanDistributor.name):'Not matched'}</b></p>
+  <p class="muted">No existing item matched. Add item name exactly like invoice in Items, then scan again. Clear photo helps.</p>
+  <details><summary>See AI read text</summary><pre>${esc(text.slice(0,2000))}</pre></details></div>`;return}
+ box.innerHTML=`<div class="card"><h3>🤖 AI Scan Result</h3>
+ <p>Distributor: <b>${aiScanDistributor?esc(aiScanDistributor.name):'Not matched — stock will plus without distributor'}</b></p>
+ ${aiScanItems.map((x,i)=>`<div class="row"><div class="grow"><b>${esc(x.product.name)}</b><br>
+  <small class="muted">Current stock ${x.product.stock} · ${esc(x.line)}</small></div>
+  <label>Qty <input id="aiScanQty${i}" type="number" value="${x.qty}" style="width:80px"></label></div>`).join('')}
+ <button class="btn btn3" onclick="confirmAiScanStock()">✅ Confirm & Plus Stock</button>
+ <details><summary>See AI read text</summary><pre>${esc(text.slice(0,2000))}</pre></details></div>`;
+ box.scrollIntoView({behavior:'smooth'})}
+async function confirmAiScanStock(){if(!aiScanItems.length)return;
+ const items=aiScanItems.map((x,i)=>({product_id:x.product.id,description:x.product.name,
+  hsn:x.product.hsn,qty:+$('aiScanQty'+i).value||0,
+  rate_paise:x.product.purchase_price_paise||0,gst_rate:x.product.gst_rate||0}))
+  .filter(x=>x.qty>0);
+ if(!items.length)return alert('Enter quantity');
+ if(!confirm('Plus stock?\n'+items.map(x=>x.description+' +'+x.qty).join('\n')+
+  '\nDistributor: '+(aiScanDistributor?.name||'Not matched')))return;
+ try{const total=items.reduce((s,x)=>s+x.qty*x.rate_paise,0);
+  await api('/invoices','POST',{doc_type:'purchase',party_id:aiScanDistributor?.id||null,
+   is_gst:false,discount_paise:0,paid_paise:total,method:'Cash',
+   place_of_supply:biz.state_code||'17',items});
+  aiScanItems=[];$('aiScanResult').innerHTML='<div class="banner">✅ Stock added from supplier invoice</div>';
+  await show();go('items');alert('Stock plus done ✅')}
+ catch(e){alert(e.message)}}
 function renderProducts(){const q=($('productSearch').value||'').toLowerCase();
  const list=products.filter(p=>!q||[p.name,p.barcode,p.hsn,p.sku].join(' ').toLowerCase().includes(q));
  $('products').innerHTML=list.length?list.map(p=>{const margin=p.sale_price_paise-p.purchase_price_paise;
