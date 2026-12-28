@@ -540,8 +540,18 @@ body.darkbbk{background:#101827;color:#eef3ff}body.darkbbk .card{background:#1a2
 <button data-nav="more" onclick="go('more')"><span>☰</span>More</button></nav>
 
 <script>
-let token=localStorage.getItem('bbk-token')||'';
-function saveToken(t){token=t;localStorage.setItem('bbk-token',t);document.cookie='bbk-token='+encodeURIComponent(t)+';max-age=31536000;path=/;SameSite=Lax'}
+let token=localStorage.getItem('bbk-token')||(document.cookie.match(/(?:^|; )bbk-token=([^;]*)/)?decodeURIComponent(document.cookie.match(/(?:^|; )bbk-token=([^;]*)/)[1]):'');
+function idbToken(mode,val){return new Promise(res=>{try{
+ const r=indexedDB.open('bbk-login',1);
+ r.onupgradeneeded=()=>r.result.createObjectStore('kv');
+ r.onsuccess=()=>{const db=r.result;const tx=db.transaction('kv',mode==='get'?'readonly':'readwrite');
+  const st=tx.objectStore('kv');
+  if(mode==='get'){const q=st.get('token');q.onsuccess=()=>res(q.result||'');q.onerror=()=>res('')}
+  else{st.put(val,'token');tx.oncomplete=()=>res(val);tx.onerror=()=>res(val)}};
+ r.onerror=()=>res('')}catch(e){res('')}})}
+function saveToken(t){token=t;try{localStorage.setItem('bbk-token',t)}catch(e){}
+ document.cookie='bbk-token='+encodeURIComponent(t)+';max-age=31536000;path=/;SameSite=Lax;Secure';
+ idbToken('set',t)}
 let biz=null,dash=null,products=[],invoices=[],parties=[],expenses=[],cart=new Map(),editingId=null,lastInvoice=null,editingInvoiceId=null,signatureImage='',signatureWidth=600,signatureHeight=200,selectedSaleItem=null,signatureDirty=false;
 let owner=sessionStorage.getItem('bbk-owner')==='1';
 const $=id=>document.getElementById(id);
@@ -1961,5 +1971,7 @@ async function openSavedLogin(tries=0){
    $('opening').classList.remove('hidden')}
  }
 }
-if(token)openSavedLogin();
+(async()=>{if(!token){token=await idbToken('get');
+ if(token){saveToken(token);$('auth').classList.add('hidden');$('opening').classList.remove('hidden')}}
+ if(token)openSavedLogin()})();
 </script></body></html>
