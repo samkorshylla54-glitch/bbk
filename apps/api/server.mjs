@@ -3,6 +3,11 @@ import http from 'node:http'; import crypto from 'node:crypto'; import fs from '
 import { DatabaseSync } from 'node:sqlite';
 const db = new DatabaseSync(process.env.BBK_DB || new URL('../../bbk.db', import.meta.url).pathname);
 db.exec(fs.readFileSync(new URL('../../db/migrations/001_init.sql', import.meta.url), 'utf8'));
+// Migration for existing hosted DBs: editable invoice style per business.
+{
+  const cols = db.prepare('PRAGMA table_info(businesses)').all().map(c=>c.name);
+  if (!cols.includes('invoice_style')) db.exec('ALTER TABLE businesses ADD COLUMN invoice_style TEXT');
+}
 const SECRET = process.env.JWT_SECRET || 'dev-only-change-me';
 const hash = p => { const s = crypto.randomBytes(16).toString('hex');
   return s + ':' + crypto.scryptSync(p, s, 64).toString('hex'); };
@@ -50,9 +55,9 @@ http.createServer(async (req, res) => {
       if (u.role !== 'owner') return send(res, 403, {error:'Owner only'});
       const b = await body(req);
       db.prepare(`UPDATE businesses SET name=?,address=?,phone=?,email=?,gstin=?,state_code=?,upi_id=?,
-        allow_negative_stock=?,allow_credit_sale=?,invoice_prefix=? WHERE id=?`)
+        allow_negative_stock=?,allow_credit_sale=?,invoice_prefix=?,invoice_style=? WHERE id=?`)
         .run(b.name,b.address||null,b.phone||null,b.email||null,b.gstin||null,b.state_code||'17',b.upi_id||null,
-             b.allow_negative_stock?1:0,b.allow_credit_sale?1:0,b.invoice_prefix||'INV-',u.biz);
+             b.allow_negative_stock?1:0,b.allow_credit_sale?1:0,b.invoice_prefix||'INV-',b.invoice_style?JSON.stringify(b.invoice_style):null,u.biz);
       return send(res, 200, db.prepare('SELECT * FROM businesses WHERE id=?').get(u.biz));
     }
     if (req.url === '/products' && req.method === 'GET') {
