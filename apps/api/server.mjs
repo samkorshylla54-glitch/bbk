@@ -9,6 +9,8 @@ db.exec(fs.readFileSync(new URL('../../db/migrations/001_init.sql', import.meta.
   if (!cols.includes('invoice_style')) db.exec('ALTER TABLE businesses ADD COLUMN invoice_style TEXT');
   const userCols = db.prepare('PRAGMA table_info(users)').all().map(c=>c.name);
   if (!userCols.includes('phone')) db.exec('ALTER TABLE users ADD COLUMN phone TEXT');
+  if (!userCols.includes('recovery_code_hash')) db.exec('ALTER TABLE users ADD COLUMN recovery_code_hash TEXT');
+  if (!userCols.includes('recovery_attempts')) db.exec('ALTER TABLE users ADD COLUMN recovery_attempts INTEGER DEFAULT 0');
   db.exec(`CREATE TABLE IF NOT EXISTS password_resets(
     id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id),
     channel TEXT NOT NULL, destination TEXT, otp_hash TEXT NOT NULL,
@@ -28,6 +30,8 @@ const auth = req => { try { const [body, sig] = (req.headers.authorization||'').
 const send = (res, code, obj) => { res.writeHead(code, {'Content-Type':'application/json','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Content-Type,Authorization'}); res.end(JSON.stringify(obj)); };
 const normalizePhone = v => String(v||'').replace(/\D/g,'').slice(-10);
 const otpHash = (userId, otp) => crypto.createHmac('sha256', SECRET).update(userId+':'+otp).digest('hex');
+const recoveryHash = (userId, code) => crypto.createHmac('sha256', SECRET)
+  .update(userId+':recovery:'+String(code||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase()).digest('hex');
 function findResetUser(identifier) {
   const id = String(identifier||'').trim().toLowerCase();
   if (!id) return null;
@@ -167,6 +171,28 @@ http.createServer(async (req, res) => {
         .run(user.business_id,user.id,'password_reset_otp');
       return send(res,200,{ok:true,message:'Password reset successful. Login with your new password.'});
     }
+
+    if (req.url === '/auth/reset-with-recovery' && req.method === 'POST') {
+      const b=await body(req);
+      if (!b.newPassword || b.newPassword.length<6)
+        return send(res,400,{error:'New password must be at least 6 characters'});
+      const user=findResetUser(b.identifier);
+      if (!user || !user.recovery_code_hash)
+        return send(res,400,{error:'Recovery code not set for this account. Use email/mobile OTP or login and generate a recovery code.'});
+      if ((user.recovery_attempts||0)>=5)
+        return send(res,429,{error:'Too many wrong recovery code attempts. Use OTP or login and generate a new recovery code.'});
+      const given=recoveryHash(user.id,b.recoveryCode);
+      const ok=crypto.timingSafeEqual(Buffer.from(given),Buffer.from(user.recovery_code_hash));
+      if (!ok) {
+        db.prepare('UPDATE users SET recovery_attempts=COALESCE(recovery_attempts,0)+1 WHERE id=?').run(user.id);
+        return send(res,400,{error:'Wrong recovery code. Check and try again.'});
+      }
+      db.prepare('UPDATE users SET password_hash=?,recovery_code_hash=NULL,recovery_attempts=0 WHERE id=?')
+        .run(hash(b.newPassword),user.id);
+      db.prepare('INSERT INTO audit_logs(business_id,user_id,action) VALUES(?,?,?)')
+        .run(user.business_id,user.id,'password_reset_recovery_code');
+      return send(res,200,{ok:true,message:'Password reset successful. Recovery code used. Login and generate a new recovery code.'});
+    }
     const u = auth(req); if (!u) return send(res, 401, {error:'Login required'});
     // Render free disk can reset on redeploy. A signed old token must not pass
     // when its user/business no longer exists (that caused FK errors on save).
@@ -175,6 +201,19 @@ http.createServer(async (req, res) => {
     if (!account) return send(res, 401, {error:'Server updated and old login expired. Please register/login again.',code:'SESSION_RESET'});
     if (req.url === '/business' && req.method === 'GET')
       return send(res, 200, db.prepare('SELECT * FROM businesses WHERE id=?').get(u.biz));
+
+    if (req.url === '/auth/recovery-code' && req.method === 'POST') {
+      if (u.role !== 'owner') return send(res,403,{error:'Owner only'});
+      const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let raw='';for(let i=0;i<12;i++)raw+=alphabet[crypto.randomInt(alphabet.length)];
+      const code=raw.slice(0,4)+'-'+raw.slice(4,8)+'-'+raw.slice(8,12);
+      db.prepare('UPDATE users SET recovery_code_hash=?,recovery_attempts=0 WHERE id=?')
+        .run(recoveryHash(u.id,code),u.id);
+      db.prepare('INSERT INTO audit_logs(business_id,user_id,action) VALUES(?,?,?)')
+        .run(u.biz,u.id,'recovery_code_generated');
+      return send(res,200,{ok:true,recoveryCode:code,
+        message:'Save this recovery code safely. It works one time if you forget password.'});
+    }
     if (req.url === '/business' && req.method === 'PUT') {
       if (u.role !== 'owner') return send(res, 403, {error:'Owner only'});
       const b = await body(req);
