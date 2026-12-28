@@ -57,9 +57,21 @@ input[type=color]{height:42px;padding:4px}
 <main>
 <section id="auth" class="card"><h3>Welcome to BBK 👋</h3><p class="muted">Fast billing, stock, udhar, GST and profit — for every business.</p>
 <input id="biz" placeholder="Business name (new account)"><input id="name" placeholder="Your name">
-<input id="email" placeholder="Email"><input id="pass" type="password" placeholder="Password">
+<input id="email" placeholder="Email"><input id="regPhone" placeholder="Mobile number (for OTP reset)"><input id="pass" type="password" placeholder="Password">
 <button class="btn" onclick="register()">Create Account</button>
-<button class="btn ghost" onclick="login()">Login</button><p id="msg" class="red"></p></section>
+<button class="btn ghost" onclick="login()">Login</button>
+<button class="btn ghost" onclick="toggleForgot()">Forgot Password?</button>
+<div id="forgotBox" class="hidden">
+<h4>🔑 Reset Password with OTP</h4>
+<p class="muted">OTP will come on your registered email or mobile number. OTP is valid for 10 minutes.</p>
+<p id="otpStatus" class="muted"></p>
+<select id="forgotChannel"><option value="email">Send OTP to Email</option><option value="phone">Send OTP to Mobile</option></select>
+<input id="forgotId" placeholder="Registered email or mobile number">
+<button class="btn btn2" onclick="sendForgotOtp()">Send OTP</button>
+<input id="forgotOtp" inputmode="numeric" placeholder="Enter 6-digit OTP">
+<input id="forgotNewPass" type="password" placeholder="New password">
+<button class="btn" onclick="resetForgotPassword()">Reset Password</button>
+</div><p id="msg" class="red"></p></section>
 
 <section id="app" class="hidden">
 <div id="pendingBox" class="banner hidden"></div>
@@ -237,10 +249,27 @@ function changePin(){if(!owner)return alert('Unlock Owner mode first');
  const old=prompt('Current PIN');if(old!==(localStorage.getItem('bbk-pin')||'1234'))return alert('Wrong current PIN');
  const n=prompt('New 4-6 digit PIN');if(!/^\d{4,6}$/.test(n||''))return alert('PIN must be 4-6 digits');
  localStorage.setItem('bbk-pin',n);alert('Owner PIN changed ✅')}
-async function register(){try{const d=await api('/auth/register','POST',{businessName:$('biz').value,name:$('name').value,email:$('email').value,password:$('pass').value});
+async function register(){try{const d=await api('/auth/register','POST',{businessName:$('biz').value,name:$('name').value,email:$('email').value,phone:$('regPhone').value,password:$('pass').value});
  token=d.token;localStorage.setItem('bbk-token',token);await show()}catch(e){$('msg').textContent=e.message}}
 async function login(){try{const d=await api('/auth/login','POST',{email:$('email').value,password:$('pass').value});
  token=d.token;localStorage.setItem('bbk-token',token);await show()}catch(e){$('msg').textContent=e.message}}
+
+async function toggleForgot(){$('forgotBox').classList.toggle('hidden');
+ if(!$('forgotId').value)$('forgotId').value=$('email').value||$('regPhone').value||'';
+ try{const st=await api('/auth/otp-status');
+  $('otpStatus').textContent='Email OTP: '+(st.emailConfigured?'ready ✅':'not connected yet')+
+   ' · Mobile SMS OTP: '+(st.smsConfigured?'ready ✅':'not connected yet');
+ }catch(e){}}
+async function sendForgotOtp(){try{const d=await api('/auth/forgot-password','POST',
+ {identifier:$('forgotId').value.trim(),channel:$('forgotChannel').value});
+ $('msg').style.color=d.deliveryConfigured?'#087a43':'#c40f24';$('msg').textContent=d.message}
+ catch(e){$('msg').style.color='#c40f24';$('msg').textContent=e.message}}
+async function resetForgotPassword(){try{const d=await api('/auth/reset-password','POST',
+ {identifier:$('forgotId').value.trim(),otp:$('forgotOtp').value.trim(),newPassword:$('forgotNewPass').value});
+ $('msg').style.color='#087a43';$('msg').textContent=d.message;
+ if($('forgotId').value.includes('@'))$('email').value=$('forgotId').value.trim();
+ $('pass').value='';$('forgotOtp').value='';$('forgotNewPass').value=''}
+ catch(e){$('msg').style.color='#c40f24';$('msg').textContent=e.message}}
 function logout(){token='';localStorage.removeItem('bbk-token');location.reload()}
 async function show(){
  [biz,dash,products,invoices,parties,expenses]=await Promise.all([
