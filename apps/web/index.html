@@ -7,7 +7,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;background:#e9f1fd;color:#17264a;font-size:13px;padding-bottom:70px}
 header{background:#fff;padding:9px 12px;display:flex;align-items:center;gap:9px;position:sticky;top:0;z-index:20;box-shadow:0 1px 7px #1232}
-.logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(145deg,#e11d2e,#b80f22);color:#fff;display:grid;place-items:center;font-weight:900;font-size:19px}
+.logo{border:0;width:38px;height:38px;border-radius:11px;background:linear-gradient(145deg,#e11d2e,#b80f22);color:#fff;display:grid;place-items:center;font-weight:900;font-size:19px}
 header b{font-size:15px}header small{display:block;color:#77839b;font-weight:500}
 .headbtn{margin-left:auto;display:flex;gap:6px}.pill{background:#eef4ff;border:1px solid #cfe0ff;color:#1450b4;padding:7px 10px;border-radius:20px;font-weight:800;font-size:12px}
 .pill.owner{background:#e8f7ee;border-color:#bfe8cf;color:#087a43}
@@ -73,7 +73,9 @@ input[type=color]{height:42px;padding:4px}
 .save-new{background:#ececf3;color:#6d7488}.save-red{background:#ed1737;color:#fff}
 @media(min-width:800px){.grid{grid-template-columns:repeat(3,1fr)}main{padding:14px}}
 </style></head><body>
-<header><div class="logo">B</div><div class="grow"><b id="shop">BBK</b><small>Business Book Keeper</small></div>
+<header><button class="logo" id="shopLogo" onclick="openProfile()" aria-label="Business Profile">B</button>
+<div class="grow"><b id="shop">BBK</b><small>Business Book Keeper</small></div>
+<button class="pill" onclick="openProfile()">👤 Profile</button>
 <div class="headbtn"><button id="modeBtn" class="pill" onclick="toggleMode()">🔒 Staff</button><button class="pill" onclick="show()">↻</button></div></header>
 <main>
 <section id="auth" class="card"><h3 id="authTitle">🔐 Login to BBK</h3><p class="muted">Fast billing, stock, udhar, GST and profit — for every business.</p>
@@ -366,7 +368,7 @@ async function show(){
  [biz,dash,products,invoices,parties,expenses]=await Promise.all([
   api('/business'),api('/dashboard'),api('/products'),api('/invoices'),api('/parties'),api('/expenses')]);
  $('auth').classList.add('hidden');$('app').classList.remove('hidden');$('bottomNav').classList.remove('hidden');
- $('shop').textContent=biz.name||'BBK';fillSettings();applyMode();renderAll();renderPending();
+ $('shop').textContent=biz.name||'BBK';updateShopLogo();fillSettings();applyMode();renderAll();renderPending();
  const restored=await maybeRestorePhoneBackup();if(restored)return;
  savePhoneSnapshot()}
 
@@ -927,6 +929,12 @@ function exportCsv(kind){let rows;
 async function downloadBackup(){try{const d=await api('/backup');download('bbk-backup.json',JSON.stringify(d,null,2),'application/json')}
  catch(e){alert(e.message)}}
 
+
+function openProfile(){if(!token||!biz){$('msg').textContent='Login first, then tap Profile to add business details.';window.scrollTo({top:0,behavior:'smooth'});return}
+ go('more');setTimeout(()=>{document.getElementById('profileSettings').scrollIntoView({behavior:'smooth'});
+  $('setName').focus()},150)}
+function updateShopLogo(){const words=String(biz?.name||'BBK').trim().split(/\s+/).filter(Boolean);
+ $('shopLogo').textContent=(words.slice(0,2).map(w=>w[0]).join('')||'B').toUpperCase()}
 function renderProfileSummary(){if(!biz)return;
  const row=(k,v)=>`<div class="row"><span class="muted">${k}</span><b style="text-align:right">${esc(v||'Not added')}</b></div>`;
  $('profileSummary').innerHTML=
@@ -945,7 +953,7 @@ async function saveSettings(){
  address:$('setAddress').value,email:biz.email,gstin:$('setGstin').value,upi_id:$('setUpi').value,
  state_code:$('setState').value||'17',invoice_prefix:$('setPrefix').value||'INV-',
  allow_credit_sale:$('setCredit').checked,allow_negative_stock:$('setNegative').checked,invoice_style:readInvoiceStyle()});
- $('shop').textContent=biz.name;fillSettings();renderProfileBox();await savePhoneBackup();alert('Profile saved ✅')}catch(e){alert(e.message)}}
+ $('shop').textContent=biz.name;updateShopLogo();fillSettings();renderProfileBox();await savePhoneBackup();alert('Profile saved ✅')}catch(e){alert(e.message)}}
 applyMode();if(localStorage.getItem('bbk-login-id'))$('email').value=localStorage.getItem('bbk-login-id');
 if(token)show().catch(e=>{if(e.status===401){token='';localStorage.removeItem('bbk-token')}
  else $('msg').textContent=e.message});
