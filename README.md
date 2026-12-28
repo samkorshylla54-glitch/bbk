@@ -25,6 +25,12 @@ preparation, WhatsApp sharing, print invoices, CSV export and backup.
 - **BBK AI:** ask what the shop needs, low-stock reorder quantity/cost, udhar
   collection list, profit (owner only), GST, expenses and sales.
 - **Owner code:** owner can change the PIN, or reset it with account password.
+- **Forgot password OTP:** reset by registered email or mobile number. OTP is
+  6 digits, hashed in DB, expires in 10 minutes, max 5 wrong attempts and
+  3 requests/hour. Delivery needs provider keys in Render Environment:
+  email via `RESEND_API_KEY` (+ optional `OTP_FROM_EMAIL`) or SendGrid;
+  mobile SMS via MSG91 (`MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID`) or Twilio.
+  Without provider keys the app honestly shows OTP service is not connected.
 - **Data preservation:** phone auto-backup saves items/bills and automatically
   restores them into an empty account after a hosting reset/update.
 - **Editable PDF invoices:** Classic/Modern/Premium/Thermal themes, custom colour,
