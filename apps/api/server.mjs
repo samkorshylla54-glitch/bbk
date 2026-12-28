@@ -97,12 +97,22 @@ http.createServer(async (req, res) => {
       const b = await body(req);
       if (!b.businessName || !b.name || !b.email || !b.password || b.password.length < 6)
         return send(res, 400, {error:'Business name, your name, email and password (6+ chars) required'});
+      const phone=normalizePhone(b.phone||'');
+      if (phone.length!==10) return send(res,400,{error:'Enter 10-digit business phone / WhatsApp number'});
+      if (!String(b.address||'').trim()) return send(res,400,{error:'Enter business address'});
+      const gstin=String(b.gstin||'').trim().toUpperCase();
+      if (gstin && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gstin))
+        return send(res,400,{error:'GSTIN looks wrong. Check 15-digit GSTIN or leave blank.'});
+      const upi=String(b.upi_id||b.upiId||'').trim();
+      if (upi && !/^[A-Za-z0-9._-]{2,}@[A-Za-z]{2,}$/.test(upi))
+        return send(res,400,{error:'UPI ID looks wrong. Example: name@okhdfcbank or leave blank.'});
       const existing=db.prepare('SELECT id FROM users WHERE email=?').get(String(b.email).trim().toLowerCase());
       if (existing) return send(res,409,{error:'Account already exists. Tap Login tab and login with email/mobile + password.',code:'ACCOUNT_EXISTS'});
-      const biz = db.prepare('INSERT INTO businesses(name,phone,gstin,state_code) VALUES(?,?,?,?)')
-        .run(b.businessName, b.phone?normalizePhone(b.phone):null, b.gstin||null, b.stateCode||'17');
+      const biz = db.prepare('INSERT INTO businesses(name,address,phone,email,gstin,upi_id,state_code) VALUES(?,?,?,?,?,?,?)')
+        .run(String(b.businessName).trim(),String(b.address).trim(),phone,String(b.email).trim().toLowerCase(),
+             gstin||null,upi||null,b.stateCode||(gstin?gstin.slice(0,2):'17'));
       const user = db.prepare('INSERT INTO users(business_id,name,email,phone,password_hash,role) VALUES(?,?,?,?,?,?)')
-        .run(biz.lastInsertRowid, b.name, String(b.email).trim().toLowerCase(), b.phone?normalizePhone(b.phone):null, hash(b.password), 'owner');
+        .run(biz.lastInsertRowid, b.name, String(b.email).trim().toLowerCase(), phone, hash(b.password), 'owner');
       for (const [n,k] of [['Cash','cash'],['Bank','bank'],['Sales','income'],['Purchases','expense'],['Expenses','expense']])
         db.prepare('INSERT INTO accounts(business_id,name,kind) VALUES(?,?,?)').run(biz.lastInsertRowid,n,k);
       db.prepare('INSERT INTO audit_logs(business_id,user_id,action) VALUES(?,?,?)').run(biz.lastInsertRowid,user.lastInsertRowid,'register');
