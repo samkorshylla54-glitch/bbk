@@ -1,112 +1,403 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="BBK">
+<meta name="theme-color" content="#1450b4">
 <title>BBK — Business Book Keeper</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#eaf2fd;color:#1b2a4a;font-size:14px;padding-bottom:74px}
-header{background:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5;box-shadow:0 1px 6px #0001}
-.logo{width:38px;height:38px;border-radius:10px;background:#e11d2e;color:#fff;display:grid;place-items:center;font-weight:900}
-header b{font-size:16px}header small{display:block;color:#778;font-weight:400}
-.pill{margin-left:auto;background:#eef4ff;border:1px solid #cfe0ff;color:#1450b4;padding:6px 10px;border-radius:20px;font-weight:700;font-size:12px}
-main{max-width:760px;margin:auto;padding:10px}
-.tabs{display:flex;background:#fff;border-radius:12px;padding:4px;margin-bottom:10px}
-.tabs button{flex:1;border:0;background:none;padding:9px;border-radius:9px;font-weight:700;color:#667}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;background:#e9f1fd;color:#17264a;font-size:13px;padding-bottom:70px}
+header{background:#fff;padding:9px 12px;display:flex;align-items:center;gap:9px;position:sticky;top:0;z-index:20;box-shadow:0 1px 7px #1232}
+.logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(145deg,#e11d2e,#b80f22);color:#fff;display:grid;place-items:center;font-weight:900;font-size:19px}
+header b{font-size:15px}header small{display:block;color:#77839b;font-weight:500}
+.headbtn{margin-left:auto;display:flex;gap:6px}.pill{background:#eef4ff;border:1px solid #cfe0ff;color:#1450b4;padding:7px 10px;border-radius:20px;font-weight:800;font-size:12px}
+.pill.owner{background:#e8f7ee;border-color:#bfe8cf;color:#087a43}
+main{max-width:820px;margin:auto;padding:9px}
+.view{display:none}.view.on{display:block}
+.tabs{display:flex;background:#fff;border-radius:12px;padding:4px;margin-bottom:9px;box-shadow:0 1px 5px #1231}
+.tabs button{flex:1;border:0;background:none;padding:9px;border-radius:9px;font-weight:800;color:#66738d}
 .tabs button.on{background:#1450b4;color:#fff}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.card{background:#fff;border-radius:14px;padding:13px;box-shadow:0 1px 5px #0001;margin-bottom:10px}
-.card small{color:#778}.big{font-size:20px;font-weight:850;margin-top:3px}
-.green{color:#0a8a4b}.red{color:#e11d2e}.blue{color:#1450b4}
-.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
-.quick button{background:#fff;border:0;border-radius:13px;padding:11px 2px;font-size:11px;font-weight:700;box-shadow:0 1px 5px #0001}
-.quick span{display:block;font-size:21px;margin-bottom:4px}
-h3{margin:2px 0 10px;font-size:15px}
-input,select{width:100%;padding:11px;border:1px solid #d7e1ef;border-radius:10px;margin:4px 0;font-size:15px;background:#fbfdff}
-.btn{width:100%;padding:12px;border:0;border-radius:11px;background:#e11d2e;color:#fff;font-weight:800;font-size:15px;margin-top:6px}
-.btn2{background:#1450b4}.ghost{background:#fff;color:#1450b4;border:1px solid #cfe0ff}
-.row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #eef2f8}
-.badge{background:#e8f7ee;color:#0a8a4b;padding:3px 8px;border-radius:12px;font-size:11px;font-weight:800}
-.badge.warn{background:#fff2e0;color:#b45a00}
-nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #e3eaf4;padding-bottom:env(safe-area-inset-bottom);z-index:5}
-nav button{flex:1;background:none;border:0;padding:8px 2px 6px;font-size:11px;color:#778;font-weight:700}
-nav button span{display:block;font-size:20px}nav button.on{color:#e11d2e}
-pre{white-space:pre-wrap;font-family:inherit}
-@media(min-width:800px){.grid{grid-template-columns:repeat(3,1fr)}}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.card{background:#fff;border-radius:14px;padding:12px;box-shadow:0 1px 5px #1231;margin-bottom:9px}
+.card small{color:#77839b}.big{font-size:19px;font-weight:850;margin-top:2px}
+.green{color:#0a8a4b}.red{color:#e11d2e}.blue{color:#1450b4}.orange{color:#c45a00}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:9px}
+.quick button{background:#fff;border:0;border-radius:13px;padding:10px 2px;font-size:11px;font-weight:800;color:#26365e;box-shadow:0 1px 5px #1231}
+.quick span{display:block;font-size:20px;margin-bottom:3px}
+h3{margin:1px 0 10px;font-size:15px}h4{margin:12px 0 6px}
+input,select,textarea{width:100%;padding:10px;border:1px solid #d7e1ef;border-radius:10px;margin:4px 0;font-size:14px;background:#fbfdff;color:#17264a}
+textarea{min-height:58px}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.btn{width:100%;padding:11px;border:0;border-radius:11px;background:#e11d2e;color:#fff;font-weight:850;font-size:14px;margin-top:6px}
+.btn2{background:#1450b4}.btn3{background:#0a8a4b}.ghost{background:#fff;color:#1450b4;border:1px solid #cfe0ff}
+.smallbtn{border:1px solid #cfe0ff;background:#eef4ff;color:#1450b4;border-radius:16px;padding:5px 9px;font-weight:800;font-size:11px;margin:2px}
+.smallbtn.redb{background:#fff0f1;border-color:#ffc9ce;color:#c40f24}.smallbtn.greenb{background:#e8f7ee;border-color:#bfe8cf;color:#087a43}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #edf2f9}
+.row:last-child{border-bottom:0}.grow{flex:1;min-width:0}.muted{color:#77839b;font-size:12px}
+.badge{background:#e8f7ee;color:#087a43;padding:3px 8px;border-radius:12px;font-size:11px;font-weight:850;white-space:nowrap}
+.badge.warn{background:#fff2e0;color:#b45a00}.badge.bad{background:#fff0f1;color:#c40f24}.badge.blueb{background:#eef4ff;color:#1450b4}
+.smart{background:linear-gradient(145deg,#123a7a,#1450b4);color:#fff}.smart small{color:#cfe0ff}.smart .row{border-color:#ffffff2a}
+.itempick{display:flex;justify-content:space-between;width:100%;text-align:left;background:#f7faff;border:1px solid #e0eaf8;border-radius:11px;padding:9px;margin:4px 0;font-weight:700;color:#26365e}
+.cartrow{display:grid;grid-template-columns:1fr 74px 82px 30px;gap:6px;align-items:center;padding:7px 0;border-bottom:1px solid #edf2f9}
+.qty{display:flex;align-items:center;gap:4px}.qty button{width:24px;height:28px;border-radius:8px;border:1px solid #d7e1ef;background:#fff;font-weight:900}
+.qty input{text-align:center;padding:6px 2px}.cartrow input{padding:7px}
+.totalbox{background:#f2f7ff;border-radius:12px;padding:10px;margin-top:9px}.totalbox .row{padding:5px 0}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #e3eaf4;padding-bottom:env(safe-area-inset-bottom);z-index:20}
+nav button{flex:1;background:none;border:0;padding:7px 1px 5px;font-size:11px;color:#77839b;font-weight:800}
+nav button span{display:block;font-size:19px}nav button.on{color:#e11d2e}
+pre{white-space:pre-wrap;font-family:inherit;line-height:1.55}.hidden{display:none!important}
+.banner{background:#fff7e6;border:1px solid #ffd28a;color:#7a4a00;border-radius:12px;padding:10px;margin-bottom:9px;font-weight:700}
+@media(min-width:800px){.grid{grid-template-columns:repeat(3,1fr)}main{padding:14px}}
 </style></head><body>
-<header><div class="logo">B</div><div><b id="shop">BBK</b><small>Business Book Keeper</small></div>
-<button class="pill" onclick="show()">↻ Refresh</button></header>
+<header><div class="logo">B</div><div class="grow"><b id="shop">BBK</b><small>Business Book Keeper</small></div>
+<div class="headbtn"><button id="modeBtn" class="pill" onclick="toggleMode()">🔒 Staff</button><button class="pill" onclick="show()">↻</button></div></header>
 <main>
-<section id="auth" class="card"><h3>Welcome 👋</h3>
+<section id="auth" class="card"><h3>Welcome to BBK 👋</h3><p class="muted">Fast billing, stock, udhar, GST and profit — for every business.</p>
 <input id="biz" placeholder="Business name (new account)"><input id="name" placeholder="Your name">
 <input id="email" placeholder="Email"><input id="pass" type="password" placeholder="Password">
 <button class="btn" onclick="register()">Create Account</button>
 <button class="btn ghost" onclick="login()">Login</button><p id="msg" class="red"></p></section>
 
-<section id="app" style="display:none">
-<div class="tabs"><button class="on">Transaction Details</button><button onclick="document.getElementById('partyCard').scrollIntoView()">Party Details</button></div>
+<section id="app" class="hidden">
+<div id="pendingBox" class="banner hidden"></div>
+
+<div class="view on" id="view-home">
+<div class="tabs"><button class="on">Transactions</button><button onclick="go('parties')">Parties</button></div>
 <div class="quick">
-<button onclick="document.getElementById('billCard').scrollIntoView()"><span>🧾</span>Add Txn</button>
-<button onclick="document.getElementById('billCard').scrollIntoView()"><span>💰</span>Payment-In</button>
-<button onclick="document.getElementById('expenseCard').scrollIntoView()"><span>💸</span>Expense</button>
-<button onclick="reports()"><span>📊</span>Reports</button></div>
+<button onclick="startBill('sale')"><span>🧾</span>Sale</button>
+<button onclick="startBill('purchase')"><span>🛒</span>Purchase</button>
+<button onclick="go('billing')"><span>💰</span>Payment</button>
+<button onclick="go('more');setTimeout(()=>$('expenseCard').scrollIntoView(),50)"><span>💸</span>Expense</button>
+<button onclick="go('items')"><span>📦</span>Items</button>
+<button onclick="go('parties')"><span>👥</span>Parties</button>
+<button onclick="startBill('estimate')"><span>📝</span>Estimate</button>
+<button onclick="go('more');reports()"><span>📊</span>Reports</button></div>
+<div class="card smart"><h3>✨ BBK Smart</h3><div id="insights"><small>Checking your business…</small></div></div>
 <div class="grid" id="dash"></div>
-<div class="card" id="billCard"><h3>🧾 New Sale Bill</h3>
-<select id="billItem"></select><input id="billQty" type="number" value="1" placeholder="Qty">
-<input id="billPaid" type="number" placeholder="Paid ₹ (blank = full)">
-<button class="btn" onclick="makeBill()">Save Bill</button><div id="bills"></div></div>
-<div class="card" id="partyCard"><h3>👥 Parties</h3>
-<input id="partyName" placeholder="Customer / supplier name"><input id="partyPhone" placeholder="Phone / WhatsApp">
-<select id="partyKind"><option value="customer">Customer</option><option value="supplier">Supplier</option><option value="both">Both</option></select>
-<button class="btn btn2" onclick="addParty()">+ Add Party</button><div id="parties"></div></div>
-<div class="card" id="expenseCard"><h3>💸 Expense</h3>
-<input id="expCat" placeholder="Category (Rent, Petrol, Tea...)"><input id="expAmt" type="number" placeholder="Amount ₹">
-<button class="btn" onclick="addExpense()">Save Expense</button></div>
-<div class="card" id="productCard"><h3>📦 Items</h3>
-<input id="pname" placeholder="Item name"><input id="pprice" type="number" placeholder="Sale price ₹">
-<input id="pcost" type="number" placeholder="Purchase price ₹"><input id="pstock" type="number" placeholder="Stock qty">
-<button class="btn" onclick="addProduct()">+ Add Item</button><div id="products"></div></div>
-<div class="card"><h3>📊 Reports</h3><button class="btn ghost" onclick="reports()">Profit · GST · Summary</button>
+<div class="card"><h3>Recent Transactions</h3><div id="recent"></div></div>
+</div>
+
+<div class="view" id="view-billing">
+<div class="card"><h3>🧾 Fast Billing</h3>
+<div class="two"><select id="docType" onchange="docChanged()"><option value="sale">Sale Bill</option><option value="purchase">Purchase Bill</option><option value="estimate">Estimate</option></select>
+<select id="billParty"></select></div>
+<div class="two"><input id="itemSearch" placeholder="🔎 Search item / barcode" oninput="renderItemPicker()">
+<button class="btn ghost" style="margin-top:4px" onclick="scanBarcode()">📷 Scan Barcode</button></div>
+<div id="itemPicker"></div>
+<h4>Cart</h4><div id="cart"></div>
+<div class="three"><input id="discount" type="number" placeholder="Discount ₹" oninput="renderCart()">
+<select id="payMethod"><option>Cash</option><option>UPI</option><option>Bank</option><option>Card</option><option>Udhar</option></select>
+<input id="billPaid" type="number" placeholder="Paid ₹ (blank=full)" oninput="renderCart()"></div>
+<label class="muted"><input id="isGst" type="checkbox" checked style="width:auto" onchange="renderCart()"> GST bill</label>
+<div class="totalbox" id="billTotals"></div>
+<button class="btn" onclick="makeBill()">Save Bill</button>
+<div id="lastBillActions"></div></div>
+<div class="card"><h3>Bills</h3><input id="billSearch" placeholder="Search bill number / type / status" oninput="renderBills()">
+<div id="bills"></div></div>
+</div>
+
+<div class="view" id="view-items">
+<div class="card"><h3>📦 Add / Edit Item</h3>
+<input id="pname" placeholder="Item name *">
+<div class="two"><input id="pprice" type="number" placeholder="Sale price ₹"><input id="pcost" type="number" placeholder="Purchase price ₹"></div>
+<div class="three"><input id="pstock" type="number" placeholder="Opening stock"><input id="pmin" type="number" placeholder="Low stock at"><input id="pgst" type="number" placeholder="GST %"></div>
+<div class="three"><input id="phsn" placeholder="HSN"><input id="pbarcode" placeholder="Barcode"><input id="punit" placeholder="Unit (pcs/kg)" value="pcs"></div>
+<button class="btn" id="saveItemBtn" onclick="saveProduct()">+ Add Item</button>
+<button class="btn ghost hidden" id="cancelEditBtn" onclick="cancelEdit()">Cancel Edit</button></div>
+<div class="card"><h3>Items & Stock</h3><input id="productSearch" placeholder="Search item / barcode / HSN" oninput="renderProducts()">
+<div id="products"></div></div>
+</div>
+
+<div class="view" id="view-parties">
+<div class="card"><h3>👥 Add Party</h3>
+<input id="partyName" placeholder="Customer / supplier name *">
+<div class="two"><input id="partyPhone" placeholder="Phone / WhatsApp"><select id="partyKind"><option value="customer">Customer</option><option value="supplier">Supplier</option><option value="both">Both</option></select></div>
+<div class="two"><input id="partyGstin" placeholder="GSTIN (optional)"><input id="partyOpening" type="number" placeholder="Opening balance ₹"></div>
+<input id="partyAddress" placeholder="Address (optional)">
+<button class="btn btn2" onclick="addParty()">+ Add Party</button></div>
+<div class="card"><h3>Parties & Udhar</h3><input id="partySearch" placeholder="Search party / phone" oninput="renderParties()">
+<div id="parties"></div><div id="ledger"></div></div>
+</div>
+
+<div class="view" id="view-more">
+<div class="card" id="expenseCard"><h3>💸 Expenses</h3>
+<div class="two"><input id="expCat" placeholder="Category (Rent, Petrol, Tea)"><input id="expAmt" type="number" placeholder="Amount ₹"></div>
+<div class="two"><select id="expMethod"><option>Cash</option><option>UPI</option><option>Bank</option><option>Card</option></select>
+<input id="expNote" placeholder="Note (optional)"></div>
+<button class="btn" onclick="addExpense()">Save Expense</button><div id="expenses"></div></div>
+
+<div class="card"><h3>📊 Reports</h3>
+<button class="btn ghost" onclick="reports()">Profit · GST · Cash Summary</button>
+<div class="two"><button class="btn btn2" onclick="exportCsv('invoices')">⬇ Bills CSV</button>
+<button class="btn btn2" onclick="exportCsv('products')">⬇ Items CSV</button></div>
+<button class="btn btn3" onclick="downloadBackup()">⬇ Full Backup</button>
 <pre id="report"></pre></div>
+
+<div class="card"><h3>🏪 Business Settings</h3>
+<input id="setName" placeholder="Business name"><input id="setPhone" placeholder="Phone / WhatsApp">
+<input id="setAddress" placeholder="Address"><div class="two"><input id="setGstin" placeholder="GSTIN"><input id="setUpi" placeholder="UPI ID"></div>
+<div class="two"><input id="setState" placeholder="State code (Meghalaya 17)"><input id="setPrefix" placeholder="Bill prefix (INV-)"></div>
+<label class="muted"><input id="setCredit" type="checkbox" style="width:auto"> Allow udhar / credit sale</label><br>
+<label class="muted"><input id="setNegative" type="checkbox" style="width:auto"> Allow billing without stock</label>
+<button class="btn btn2" onclick="saveSettings()">Save Settings</button></div>
+
+<div class="card"><h3>🔐 Owner Privacy</h3>
+<p class="muted">Staff mode hides purchase price, margin, stock value and profit. Default owner PIN is 1234 — change it.</p>
+<button class="btn ghost" onclick="changePin()">Change Owner PIN</button>
+<button class="btn ghost" onclick="logout()">Logout</button></div>
+</div>
 </section></main>
-<nav><button class="on"><span>🏠</span>Home</button><button onclick="document.getElementById('productCard').scrollIntoView()"><span>📦</span>Items</button>
-<button onclick="document.getElementById('billCard').scrollIntoView()"><span>🧾</span>Billing</button><button onclick="document.getElementById('expenseCard').scrollIntoView()"><span>💸</span>Expense</button>
-<button onclick="reports()"><span>☰</span>More</button></nav>
+
+<nav id="bottomNav" class="hidden">
+<button data-nav="home" class="on" onclick="go('home')"><span>🏠</span>Home</button>
+<button data-nav="billing" onclick="go('billing')"><span>🧾</span>Billing</button>
+<button data-nav="items" onclick="go('items')"><span>📦</span>Items</button>
+<button data-nav="parties" onclick="go('parties')"><span>👥</span>Parties</button>
+<button data-nav="more" onclick="go('more')"><span>☰</span>More</button></nav>
+
 <script>
 let token=localStorage.getItem('bbk-token')||'';
-const $=id=>document.getElementById(id),inr=p=>'₹'+(p/100).toLocaleString('en-IN');
-async function api(path,method='GET',body){const r=await fetch(path,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:body?JSON.stringify(body):undefined});const d=await r.json();if(!r.ok)throw new Error(d.error||'Error');return d}
-async function register(){try{const d=await api('/auth/register','POST',{businessName:$('biz').value,name:$('name').value,email:$('email').value,password:$('pass').value});token=d.token;localStorage.setItem('bbk-token',token);show()}catch(e){$('msg').textContent=e.message}}
-async function login(){try{const d=await api('/auth/login','POST',{email:$('email').value,password:$('pass').value});token=d.token;localStorage.setItem('bbk-token',token);show()}catch(e){$('msg').textContent=e.message}}
-async function show(){$('auth').style.display='none';$('app').style.display='block';
- try{const b=await api('/business');$('shop').textContent=b.name}catch(e){}
- const d=await api('/dashboard');
- $('dash').innerHTML=[["You'll Get",d.receivablesPaise,'green'],["You'll Give",d.payablesPaise,'red'],
- ['Today Sale',d.todaySalesPaise,'blue'],['Month Sale',d.monthSalesPaise,'blue'],
- ['Stock Value',d.inventoryValuePaise,''],['Month Expenses',d.monthExpensesPaise,'red']]
- .map(([k,v,c])=>`<div class="card"><small>${k}</small><div class="big ${c}">${inr(v)}</div></div>`).join('')
- +`<div class="card"><small>⚠️ Low Stock</small><div style="margin-top:5px">${d.lowStock.length?d.lowStock.map(p=>p.name+' ('+p.stock+')').join(', '):'All good ✅'}</div></div>
-   <div class="card"><small>Recent Bills</small><div style="margin-top:5px">${d.recent.length?d.recent.map(i=>i.number+' '+inr(i.total_paise)).join('<br>'):'No bills yet'}</div></div>`;
- const ps=await api('/products');
- $('products').innerHTML=ps.length?ps.map(p=>`<div class="row"><div><b>${p.name}</b><br><small>Sale ${inr(p.sale_price_paise)}</small></div><span class="badge ${p.stock<=p.min_stock?'warn':''}">Stock ${p.stock}</span></div>`).join(''):'<p><small>No items yet. Add your first item above.</small></p>';
- $('billItem').innerHTML=ps.map(p=>`<option value='${JSON.stringify(p)}'>${p.name} — ${inr(p.sale_price_paise)} (stock ${p.stock})</option>`).join('');
- const invs=await api('/invoices');
- $('bills').innerHTML=invs.length?invs.slice(0,10).map(i=>`<div class="row"><div><b>${i.number}</b> ${i.doc_type}<br><small>${i.date} · ${i.status}</small></div><div>${inr(i.total_paise)}${i.status!=='paid'&&i.status!=='cancelled'?` <button class="pill" onclick="payBill(${i.id},${i.total_paise},${i.paid_paise})">Pay</button>`:''}</div></div>`).join(''):'<p><small>No bills yet.</small></p>';
- const parties=await api('/parties');
- $('parties').innerHTML=parties.length?parties.map(p=>`<div class="row"><div><b>${p.name}</b><br><small>${p.kind} ${p.phone||''}</small></div><span class="badge">${inr(p.receivable_paise-p.payable_paise)}</span></div>`).join(''):'<p><small>No parties yet.</small></p>';
-}
-async function makeBill(){const sel=$('billItem');if(!sel.value)return alert('Add an item first');
- const p=JSON.parse(sel.value);const qty=+$('billQty').value||1;
- const total=Math.round(qty*p.sale_price_paise*(1+(p.gst_rate||0)/100));
- const paid=$('billPaid').value===''?total:+$('billPaid').value*100;
- const inv=await api('/invoices','POST',{doc_type:'sale',paid_paise:paid,items:[{product_id:p.id,description:p.name,qty,rate_paise:p.sale_price_paise,gst_rate:p.gst_rate||0}]});
- alert('Bill '+inv.number+' saved: '+inr(inv.total_paise));show()}
+let biz=null,dash=null,products=[],invoices=[],parties=[],expenses=[],cart=new Map(),editingId=null,lastInvoice=null;
+let owner=sessionStorage.getItem('bbk-owner')==='1';
+const $=id=>document.getElementById(id);
+const inr=p=>'₹'+((+p||0)/100).toLocaleString('en-IN',{maximumFractionDigits:2});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const paise=v=>Math.round((+v||0)*100);
+async function api(path,method='GET',body){
+ let r;try{r=await fetch(path,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:body?JSON.stringify(body):undefined})}
+ catch(e){const x=new Error('No internet / server sleeping. Try again.');x.network=true;throw x}
+ const d=await r.json().catch(()=>({}));if(!r.ok){const x=new Error(d.error||'Error');x.status=r.status;throw x}return d}
+function go(v){document.querySelectorAll('.view').forEach(x=>x.classList.remove('on'));$('view-'+v).classList.add('on');
+ document.querySelectorAll('[data-nav]').forEach(x=>x.classList.toggle('on',x.dataset.nav===v));window.scrollTo({top:0,behavior:'smooth'})}
+function applyMode(){const b=$('modeBtn');b.textContent=owner?'👑 Owner':'🔒 Staff';b.classList.toggle('owner',owner)}
+function toggleMode(){if(owner){owner=false;sessionStorage.removeItem('bbk-owner');applyMode();renderAll();return}
+ const pin=prompt('Enter Owner PIN');if(pin===null)return;
+ if(pin===(localStorage.getItem('bbk-pin')||'1234')){owner=true;sessionStorage.setItem('bbk-owner','1');applyMode();renderAll()}
+ else alert('Wrong PIN')}
+function changePin(){if(!owner)return alert('Unlock Owner mode first');
+ const old=prompt('Current PIN');if(old!==(localStorage.getItem('bbk-pin')||'1234'))return alert('Wrong current PIN');
+ const n=prompt('New 4-6 digit PIN');if(!/^\d{4,6}$/.test(n||''))return alert('PIN must be 4-6 digits');
+ localStorage.setItem('bbk-pin',n);alert('Owner PIN changed ✅')}
+async function register(){try{const d=await api('/auth/register','POST',{businessName:$('biz').value,name:$('name').value,email:$('email').value,password:$('pass').value});
+ token=d.token;localStorage.setItem('bbk-token',token);await show()}catch(e){$('msg').textContent=e.message}}
+async function login(){try{const d=await api('/auth/login','POST',{email:$('email').value,password:$('pass').value});
+ token=d.token;localStorage.setItem('bbk-token',token);await show()}catch(e){$('msg').textContent=e.message}}
+function logout(){token='';localStorage.removeItem('bbk-token');location.reload()}
+async function show(){
+ [biz,dash,products,invoices,parties,expenses]=await Promise.all([
+  api('/business'),api('/dashboard'),api('/products'),api('/invoices'),api('/parties'),api('/expenses')]);
+ $('auth').classList.add('hidden');$('app').classList.remove('hidden');$('bottomNav').classList.remove('hidden');
+ $('shop').textContent=biz.name||'BBK';fillSettings();applyMode();renderAll();renderPending()}
+function renderAll(){renderDash();renderInsights();renderItemPicker();renderCart();renderBills();renderProducts();renderParties();renderExpenses();fillPartySelect()}
+function renderDash(){
+ const cards=[["You'll Get",inr(dash.receivablesPaise),'green'],["You'll Give",inr(dash.payablesPaise),'red'],
+ ['Today Sale',inr(dash.todaySalesPaise),'blue'],['Month Sale',inr(dash.monthSalesPaise),'blue'],
+ ['Cash In',inr(dash.cashInPaise),'green'],['Cash Out',inr(dash.cashOutPaise),'red'],
+ ['Stock Value',owner?inr(dash.inventoryValuePaise):'🔒 Owner',''],['Month Purchase',inr(dash.monthPurchasesPaise),''],
+ ['Month Expenses',inr(dash.monthExpensesPaise),'red']];
+ $('dash').innerHTML=cards.map(([k,v,c])=>`<div class="card"><small>${k}</small><div class="big ${c}">${v}</div></div>`).join('');
+ $('recent').innerHTML=invoices.length?invoices.slice(0,8).map(billRow).join(''):'<p class="muted">No bills yet. Tap Sale to make your first bill.</p>'}
+function renderInsights(){
+ const rows=[];
+ if(dash.lowStock.length)rows.push(['⚠️ Low stock',dash.lowStock.map(p=>`${esc(p.name)} (${p.stock})`).join(', '),
+   `<button class="smallbtn" onclick="copyReorder()">Copy reorder list</button>`]);
+ const dues=[...parties].filter(p=>p.receivable_paise>0).sort((a,b)=>b.receivable_paise-a.receivable_paise);
+ if(dues.length)rows.push(['💰 Collect udhar',`${esc(dues[0].name)} owes ${inr(dues[0].receivable_paise)}`,
+   dues[0].phone?`<button class="smallbtn greenb" onclick="remindParty(${dues[0].id})">WhatsApp</button>`:'']);
+ if(dash.todaySalesPaise===0)rows.push(['🧾 No sale today','Make a fast bill in under 30 seconds.',`<button class="smallbtn" onclick="startBill('sale')">New Sale</button>`]);
+ else rows.push(['📈 Today sale',`${inr(dash.todaySalesPaise)} so far today.`,'']);
+ if(dash.monthExpensesPaise>dash.monthSalesPaise&&dash.monthSalesPaise>0)rows.push(['🔴 Expense alert','Month expenses are higher than month sales.','']);
+ if(!rows.length)rows.push(['✅ All good','No urgent stock or udhar action.','']);
+ $('insights').innerHTML=rows.map(([t,d,a])=>`<div class="row"><div class="grow"><b>${t}</b><br><small>${d}</small></div>${a||''}</div>`).join('')}
+function copyReorder(){const text='Please send:\n'+dash.lowStock.map(p=>{
+ const qty=Math.max(10,Math.ceil((p.min_stock||5)*2-p.stock));
+ return `${p.name} x ${qty}${owner&&p.purchase_price_paise?' @ '+inr(p.purchase_price_paise):''}`}).join('\n');
+ navigator.clipboard?.writeText(text);alert(text)}
+function fillPartySelect(){const type=$('docType').value;
+ const list=parties.filter(p=>type==='purchase'?['supplier','both'].includes(p.kind):type==='sale'?['customer','both'].includes(p.kind):true);
+ $('billParty').innerHTML='<option value="">Walk-in / No party</option>'+list.map(p=>`<option value="${p.id}">${esc(p.name)} (${p.kind})</option>`).join('')}
+function startBill(type){$('docType').value=type;docChanged();go('billing')}
+function docChanged(){fillPartySelect();
+ cart.forEach(x=>x.rate=rateFor(x.p));renderItemPicker();renderCart()}
+function rateFor(p){return $('docType').value==='purchase'?p.purchase_price_paise:p.sale_price_paise}
+function renderItemPicker(){const q=($('itemSearch').value||'').toLowerCase();
+ const list=products.filter(p=>!q||[p.name,p.barcode,p.hsn,p.sku].join(' ').toLowerCase().includes(q)).slice(0,12);
+ $('itemPicker').innerHTML=list.length?list.map(p=>`<button class="itempick" onclick="addToCart(${p.id})">
+ <span>${esc(p.name)}<br><small class="muted">Stock ${p.stock} ${esc(p.unit||'pcs')}${p.gst_rate?' · GST '+p.gst_rate+'%':''}</small></span>
+ <span>${inr(rateFor(p))} ＋</span></button>`).join(''):'<p class="muted">No item found. Add it from Items tab.</p>'}
+function addToCart(id){const p=products.find(x=>x.id===id);if(!p)return;
+ const x=cart.get(id)||{p,qty:0,rate:rateFor(p)};x.qty+=1;cart.set(id,x);renderCart()}
+function cartQty(id,d){const x=cart.get(id);if(!x)return;x.qty+=d;if(x.qty<=0)cart.delete(id);renderCart()}
+function cartRate(id,v){const x=cart.get(id);if(x){x.rate=paise(v);renderTotals()}}
+function cartTotals(){let sub=0,tax=0;cart.forEach(x=>{const line=Math.round(x.qty*x.rate);sub+=line;
+ if($('isGst').checked)tax+=Math.round(line*(x.p.gst_rate||0)/100)});
+ const discount=Math.min(sub,paise($('discount').value));const total=sub-discount+tax;
+ const paid=$('docType').value==='estimate'?0:($('billPaid').value===''?total:paise($('billPaid').value));
+ return{sub,tax,discount,total,paid,balance:total-paid}}
+function renderCart(){
+ $('cart').innerHTML=cart.size?[...cart.values()].map(x=>`<div class="cartrow">
+ <div><b>${esc(x.p.name)}</b><br><small class="muted">${inr(x.rate)} × ${x.qty}</small></div>
+ <div class="qty"><button onclick="cartQty(${x.p.id},-1)">−</button><input value="${x.qty}" readonly><button onclick="cartQty(${x.p.id},1)">＋</button></div>
+ <input type="number" value="${x.rate/100}" onchange="cartRate(${x.p.id},this.value)" aria-label="Rate">
+ <button class="smallbtn redb" onclick="cart.delete(${x.p.id});renderCart()">×</button></div>`).join('')
+ :'<p class="muted">Tap an item above to add it.</p>';renderTotals()}
+function renderTotals(){const t=cartTotals();
+ $('billTotals').innerHTML=`<div class="row"><span>Subtotal</span><b>${inr(t.sub)}</b></div>
+ <div class="row"><span>GST</span><b>${inr(t.tax)}</b></div>
+ <div class="row"><span>Discount</span><b>− ${inr(t.discount)}</b></div>
+ <div class="row"><span>Total</span><b class="blue">${inr(t.total)}</b></div>
+ <div class="row"><span>Balance</span><b class="${t.balance>0?'red':'green'}">${inr(t.balance)}</b></div>`}
+async function makeBill(){if(!cart.size)return alert('Add at least one item');
+ const t=cartTotals();
+ const payload={doc_type:$('docType').value,party_id:$('billParty').value?+$('billParty').value:null,
+  is_gst:$('isGst').checked,discount_paise:t.discount,paid_paise:t.paid,method:$('payMethod').value,
+  place_of_supply:biz.state_code||'17',
+  items:[...cart.values()].map(x=>({product_id:x.p.id,description:x.p.name,hsn:x.p.hsn,qty:x.qty,rate_paise:x.rate,gst_rate:x.p.gst_rate||0}))};
+ try{lastInvoice=await api('/invoices','POST',payload);cart.clear();$('discount').value='';$('billPaid').value='';
+  await show();go('billing');
+  $('lastBillActions').innerHTML=`<div class="banner">✅ ${esc(lastInvoice.number)} saved · ${inr(lastInvoice.total_paise)}</div>
+  <div class="three"><button class="btn btn3" onclick="whatsappBill(${lastInvoice.id})">WhatsApp</button>
+  <button class="btn btn2" onclick="printBill(${lastInvoice.id})">Print</button>
+  <button class="btn ghost" onclick="startBill('sale')">New Bill</button></div>`}
+ catch(e){if(e.network){const q=JSON.parse(localStorage.getItem('bbk-pending')||'[]');q.push(payload);
+   localStorage.setItem('bbk-pending',JSON.stringify(q));cart.clear();renderCart();renderPending();
+   alert('Saved offline in phone. Tap Sync when internet/server is back.')}
+  else alert(e.message)}}
+function renderPending(){const q=JSON.parse(localStorage.getItem('bbk-pending')||'[]');
+ $('pendingBox').classList.toggle('hidden',!q.length);
+ if(q.length)$('pendingBox').innerHTML=`⏳ ${q.length} bill(s) saved offline. <button class="smallbtn" onclick="syncPending()">Sync Now</button>`}
+async function syncPending(){let q=JSON.parse(localStorage.getItem('bbk-pending')||'[]');const left=[];
+ for(const payload of q){try{await api('/invoices','POST',payload)}catch(e){left.push(payload)}}
+ localStorage.setItem('bbk-pending',JSON.stringify(left));renderPending();await show();
+ alert(left.length?left.length+' bill(s) still pending':'All offline bills synced ✅')}
+function billRow(i){const party=parties.find(p=>p.id===i.party_id);
+ return `<div class="row"><div class="grow"><b>${esc(i.number)}</b> <span class="badge blueb">${esc(i.doc_type)}</span><br>
+ <small class="muted">${i.date} · ${party?esc(party.name):'Walk-in'} · ${i.status} · Balance ${inr(i.total_paise-i.paid_paise)}</small></div>
+ <div style="text-align:right"><b>${inr(i.total_paise)}</b><br>
+ ${i.status!=='paid'&&i.status!=='cancelled'?`<button class="smallbtn greenb" onclick="payBill(${i.id},${i.total_paise},${i.paid_paise})">Pay</button>`:''}
+ <button class="smallbtn" onclick="whatsappBill(${i.id})">WA</button>
+ <button class="smallbtn" onclick="printBill(${i.id})">Print</button>
+ ${i.status!=='cancelled'?`<button class="smallbtn redb" onclick="cancelBill(${i.id})">Cancel</button>`:''}</div></div>`}
+function renderBills(){const q=($('billSearch').value||'').toLowerCase();
+ const list=invoices.filter(i=>!q||[i.number,i.doc_type,i.status,i.date].join(' ').toLowerCase().includes(q));
+ $('bills').innerHTML=list.length?list.slice(0,30).map(billRow).join(''):'<p class="muted">No bills found.</p>'}
 async function payBill(id,total,paid){const amt=prompt('Payment amount ₹',((total-paid)/100));if(!amt)return;
- await api('/invoices/'+id+'/pay','POST',{amount_paise:+amt*100,method:'Cash'});show()}
-async function addParty(){await api('/parties','POST',{name:$('partyName').value,phone:$('partyPhone').value,kind:$('partyKind').value});show()}
-async function addExpense(){await api('/expenses','POST',{category:$('expCat').value||'Other',amount_paise:+$('expAmt').value*100});show()}
-async function addProduct(){await api('/products','POST',{name:$('pname').value,sale_price_paise:+$('pprice').value*100,purchase_price_paise:+$('pcost').value*100,opening_stock:+$('pstock').value});show()}
-async function reports(){const[pl,gst,sum]=await Promise.all([api('/reports/profit-loss'),api('/reports/gst'),api('/reports/summary')]);
- $('report').textContent='Net profit: '+inr(pl.netProfitPaise)+'\nGST net payable: '+inr(gst.gstr3bPreparation.netPayablePaise)+'\n'+gst.note;
- $('report').scrollIntoView()}
-if(token)show().catch(()=>localStorage.removeItem('bbk-token'));
+ const method=prompt('Payment method: Cash / UPI / Bank / Card','Cash')||'Cash';
+ try{await api('/invoices/'+id+'/pay','POST',{amount_paise:paise(amt),method});await show()}catch(e){alert(e.message)}}
+async function cancelBill(id){if(!confirm('Cancel this bill? Stock will be reversed.'))return;
+ try{await api('/invoices/'+id+'/cancel','POST',{});await show()}catch(e){alert(e.message)}}
+async function billText(id){const inv=await api('/invoices/'+id);const party=parties.find(p=>p.id===inv.party_id);
+ const lines=inv.items.map((x,n)=>`${n+1}. ${x.description} x ${x.qty} = ${inr(x.amount_paise)}`).join('\n');
+ return{inv,party,text:`*${biz.name}*\n${inv.doc_type.toUpperCase()} ${inv.number}\nDate: ${inv.date}\n${party?'Party: '+party.name+'\n':''}${lines}\nGST: ${inr(inv.cgst_paise+inv.sgst_paise+inv.igst_paise)}\n*Total: ${inr(inv.total_paise)}*\nPaid: ${inr(inv.paid_paise)}\nBalance: ${inr(inv.total_paise-inv.paid_paise)}${biz.upi_id?'\nUPI: '+biz.upi_id:''}\nThank you!`}}
+async function whatsappBill(id){try{const{party,text}=await billText(id);
+ const phone=(party?.phone||'').replace(/\D/g,'');const full=phone.length===10?'91'+phone:phone;
+ window.open('https://wa.me/'+full+'?text='+encodeURIComponent(text),'_blank')}catch(e){alert(e.message)}}
+async function printBill(id){try{const inv=await api('/invoices/'+id);const party=parties.find(p=>p.id===inv.party_id);
+ const w=window.open('','_blank');if(!w)return alert('Allow pop-up to print');
+ w.document.write(`<html><head><title>${esc(inv.number)}</title><style>body{font-family:Arial;padding:24px;color:#111}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;padding:8px;text-align:left}.r{text-align:right}h1{margin:0}.red{color:#c40f24}</style></head><body>
+ <h1>${esc(biz.name)}</h1><p>${esc(biz.address||'')}<br>${esc(biz.phone||'')} ${biz.gstin?'· GSTIN '+esc(biz.gstin):''}</p>
+ <h2 class="red">${esc(inv.doc_type.toUpperCase())} ${esc(inv.number)}</h2><p>Date: ${inv.date}<br>Party: ${party?esc(party.name):'Walk-in'}</p>
+ <table><tr><th>Item</th><th>HSN</th><th>Qty</th><th class="r">Rate</th><th class="r">Amount</th></tr>
+ ${inv.items.map(x=>`<tr><td>${esc(x.description)}</td><td>${esc(x.hsn||'')}</td><td>${x.qty}</td><td class="r">${inr(x.rate_paise)}</td><td class="r">${inr(x.amount_paise)}</td></tr>`).join('')}</table>
+ <p class="r">Subtotal: ${inr(inv.subtotal_paise)}<br>Discount: ${inr(inv.discount_paise)}<br>CGST: ${inr(inv.cgst_paise)} · SGST: ${inr(inv.sgst_paise)} · IGST: ${inr(inv.igst_paise)}<br><b>Total: ${inr(inv.total_paise)}</b><br>Paid: ${inr(inv.paid_paise)}<br>Balance: ${inr(inv.total_paise-inv.paid_paise)}</p>
+ ${biz.upi_id?`<p>Pay by UPI: <b>${esc(biz.upi_id)}</b></p>`:''}<p>Thank you for your business.</p>
+ <script>window.print()<\/script></body></html>`);w.document.close()}catch(e){alert(e.message)}}
+async function scanBarcode(){
+ if(!('BarcodeDetector' in window)||!navigator.mediaDevices?.getUserMedia)
+  return alert('Barcode camera is not supported in this browser. Type barcode in search.');
+ try{const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+  const video=document.createElement('video');video.srcObject=stream;video.autoplay=true;video.playsInline=true;
+  video.style.cssText='position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:99;background:#000';
+  document.body.appendChild(video);const detector=new BarcodeDetector();
+  const stop=()=>{stream.getTracks().forEach(t=>t.stop());video.remove()};
+  video.onclick=stop;
+  const tick=async()=>{if(!document.body.contains(video))return;
+   try{const codes=await detector.detect(video);
+    if(codes.length){$('itemSearch').value=codes[0].rawValue;stop();renderItemPicker();return}}catch(e){}
+   requestAnimationFrame(tick)};tick()}
+ catch(e){alert('Camera permission needed for barcode scan.')}}
+function renderProducts(){const q=($('productSearch').value||'').toLowerCase();
+ const list=products.filter(p=>!q||[p.name,p.barcode,p.hsn,p.sku].join(' ').toLowerCase().includes(q));
+ $('products').innerHTML=list.length?list.map(p=>{const margin=p.sale_price_paise-p.purchase_price_paise;
+  return `<div class="row"><div class="grow"><b>${esc(p.name)}</b><br><small class="muted">
+  Sale ${inr(p.sale_price_paise)}${owner?' · Purchase '+inr(p.purchase_price_paise)+' · Margin '+inr(margin):' · Purchase 🔒'}
+  ${p.gst_rate?' · GST '+p.gst_rate+'%':''}${p.hsn?' · HSN '+esc(p.hsn):''}</small><br>
+  <button class="smallbtn" onclick="editProduct(${p.id})">Edit</button>
+  <button class="smallbtn" onclick="adjustStock(${p.id})">Stock +/-</button>
+  <button class="smallbtn redb" onclick="deleteProduct(${p.id})">Delete</button></div>
+  <span class="badge ${p.stock<=p.min_stock?'warn':''}">Stock ${p.stock}</span></div>`}).join('')
+ :'<p class="muted">No items found.</p>'}
+async function saveProduct(){const data={name:$('pname').value.trim(),sale_price_paise:paise($('pprice').value),
+ purchase_price_paise:paise($('pcost').value),opening_stock:+$('pstock').value||0,min_stock:+$('pmin').value||0,
+ gst_rate:+$('pgst').value||0,hsn:$('phsn').value||null,barcode:$('pbarcode').value||null,unit:$('punit').value||'pcs'};
+ if(!data.name)return alert('Item name required');
+ try{if(editingId)await api('/products/'+editingId,'PUT',data);else await api('/products','POST',data);
+  cancelEdit();await show();go('items')}catch(e){alert(e.message)}}
+function editProduct(id){const p=products.find(x=>x.id===id);if(!p)return;editingId=id;
+ $('pname').value=p.name;$('pprice').value=p.sale_price_paise/100;$('pcost').value=p.purchase_price_paise/100;
+ $('pstock').value=p.opening_stock;$('pstock').disabled=true;$('pmin').value=p.min_stock;$('pgst').value=p.gst_rate;
+ $('phsn').value=p.hsn||'';$('pbarcode').value=p.barcode||'';$('punit').value=p.unit||'pcs';
+ $('saveItemBtn').textContent='Save Changes';$('cancelEditBtn').classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'})}
+function cancelEdit(){editingId=null;['pname','pprice','pcost','pstock','pmin','pgst','phsn','pbarcode'].forEach(id=>$(id).value='');
+ $('punit').value='pcs';$('pstock').disabled=false;$('saveItemBtn').textContent='+ Add Item';$('cancelEditBtn').classList.add('hidden')}
+async function adjustStock(id){const qty=prompt('Stock change: +10 to add, -2 to reduce');if(!qty)return;
+ try{await api('/products/'+id+'/adjust','POST',{qty:+qty,note:'Manual adjustment'});await show();go('items')}catch(e){alert(e.message)}}
+async function deleteProduct(id){if(!confirm('Delete this item? Old bills will remain.'))return;
+ try{await api('/products/'+id,'DELETE');await show();go('items')}catch(e){alert(e.message)}}
+function renderParties(){const q=($('partySearch').value||'').toLowerCase();
+ const list=parties.filter(p=>!q||[p.name,p.phone,p.kind].join(' ').toLowerCase().includes(q));
+ $('parties').innerHTML=list.length?list.map(p=>{const bal=p.receivable_paise-p.payable_paise;
+  return `<div class="row"><div class="grow"><b>${esc(p.name)}</b><br><small class="muted">${p.kind} ${esc(p.phone||'')}</small><br>
+  <button class="smallbtn" onclick="partyLedger(${p.id})">Ledger</button>
+  ${p.phone?`<button class="smallbtn greenb" onclick="remindParty(${p.id})">WhatsApp</button>`:''}</div>
+  <span class="badge ${bal>0?'warn':''}">${bal>=0?'Get ':'Give '}${inr(Math.abs(bal))}</span></div>`}).join('')
+ :'<p class="muted">No parties found.</p>'}
+async function addParty(){if(!$('partyName').value.trim())return alert('Party name required');
+ try{await api('/parties','POST',{name:$('partyName').value.trim(),phone:$('partyPhone').value,kind:$('partyKind').value,
+  gstin:$('partyGstin').value||null,address:$('partyAddress').value||null,opening_balance_paise:paise($('partyOpening').value)});
+  ['partyName','partyPhone','partyGstin','partyAddress','partyOpening'].forEach(id=>$(id).value='');
+  await show();go('parties')}catch(e){alert(e.message)}}
+async function partyLedger(id){try{const d=await api('/parties/'+id+'/ledger');
+ $('ledger').innerHTML=`<h4>${esc(d.party.name)} Ledger · Balance ${inr(d.balancePaise)}</h4>`+
+ (d.invoices.length?d.invoices.map(i=>`<div class="row"><span>${esc(i.number)} ${esc(i.doc_type)}<br><small class="muted">${i.date} · ${i.status}</small></span><b>${inr(i.total_paise)}</b></div>`).join(''):'<p class="muted">No transactions.</p>');
+ $('ledger').scrollIntoView()}catch(e){alert(e.message)}}
+function remindParty(id){const p=parties.find(x=>x.id===id);if(!p?.phone)return;
+ const bal=p.receivable_paise-p.payable_paise;
+ const text=`Namaste ${p.name}, your balance with ${biz.name} is ${inr(Math.abs(bal))}. Please pay when possible. Thank you!`;
+ const phone=p.phone.replace(/\D/g,'');window.open('https://wa.me/'+(phone.length===10?'91'+phone:phone)+'?text='+encodeURIComponent(text),'_blank')}
+function renderExpenses(){$('expenses').innerHTML=expenses.length?expenses.slice(0,15).map(e=>
+ `<div class="row"><div><b>${esc(e.category)}</b><br><small class="muted">${e.date} · ${esc(e.method||'Cash')} ${esc(e.note||'')}</small></div><b class="red">${inr(e.amount_paise)}</b></div>`).join('')
+ :'<p class="muted">No expenses yet.</p>'}
+async function addExpense(){if(!paise($('expAmt').value))return alert('Enter expense amount');
+ try{await api('/expenses','POST',{category:$('expCat').value||'Other',amount_paise:paise($('expAmt').value),
+  method:$('expMethod').value,note:$('expNote').value||null});
+  $('expAmt').value='';$('expNote').value='';await show();go('more')}catch(e){alert(e.message)}}
+async function reports(){try{const[pl,gst,sum]=await Promise.all([api('/reports/profit-loss'),api('/reports/gst'),api('/reports/summary')]);
+ $('report').textContent=
+ `Sales: ${inr(sum.salesPaise)}\nPurchases: ${inr(sum.purchasesPaise)}\nExpenses: ${inr(sum.expensesPaise)}\n`+
+ (owner?`Gross profit: ${inr(pl.grossProfitPaise)}\nNet profit: ${inr(pl.netProfitPaise)}\n`:'Profit: 🔒 Owner mode only\n')+
+ `GST output: ${inr(gst.gstr3bPreparation.output.cgst+gst.gstr3bPreparation.output.sgst+gst.gstr3bPreparation.output.igst)}\n`+
+ `GST input: ${inr(gst.gstr3bPreparation.input.cgst+gst.gstr3bPreparation.input.sgst+gst.gstr3bPreparation.input.igst)}\n`+
+ `GST net payable: ${inr(gst.gstr3bPreparation.netPayablePaise)}\n${gst.note}`;
+ $('report').scrollIntoView()}catch(e){alert(e.message)}}
+function download(name,text,type='text/plain'){const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function csvCell(v){return '"'+String(v??'').replace(/"/g,'""')+'"'}
+function exportCsv(kind){let rows;
+ if(kind==='invoices')rows=[['Number','Date','Type','Status','Taxable','CGST','SGST','IGST','Total','Paid','Balance'],
+  ...invoices.map(i=>[i.number,i.date,i.doc_type,i.status,i.taxable_paise/100,i.cgst_paise/100,i.sgst_paise/100,i.igst_paise/100,i.total_paise/100,i.paid_paise/100,(i.total_paise-i.paid_paise)/100])];
+ else rows=[['Item','Barcode','HSN','GST %','Sale Price',...(owner?['Purchase Price']:[]),'Stock','Unit'],
+  ...products.map(p=>[p.name,p.barcode||'',p.hsn||'',p.gst_rate,p.sale_price_paise/100,...(owner?[p.purchase_price_paise/100]:[]),p.stock,p.unit])];
+ download('bbk-'+kind+'.csv',rows.map(r=>r.map(csvCell).join(',')).join('\n'),'text/csv')}
+async function downloadBackup(){try{const d=await api('/backup');download('bbk-backup.json',JSON.stringify(d,null,2),'application/json')}
+ catch(e){alert(e.message)}}
+function fillSettings(){$('setName').value=biz.name||'';$('setPhone').value=biz.phone||'';$('setAddress').value=biz.address||'';
+ $('setGstin').value=biz.gstin||'';$('setUpi').value=biz.upi_id||'';$('setState').value=biz.state_code||'17';
+ $('setPrefix').value=biz.invoice_prefix||'INV-';$('setCredit').checked=!!biz.allow_credit_sale;$('setNegative').checked=!!biz.allow_negative_stock}
+async function saveSettings(){try{biz=await api('/business','PUT',{name:$('setName').value,phone:$('setPhone').value,
+ address:$('setAddress').value,email:biz.email,gstin:$('setGstin').value,upi_id:$('setUpi').value,
+ state_code:$('setState').value||'17',invoice_prefix:$('setPrefix').value||'INV-',
+ allow_credit_sale:$('setCredit').checked,allow_negative_stock:$('setNegative').checked});
+ $('shop').textContent=biz.name;alert('Settings saved ✅')}catch(e){alert(e.message)}}
+applyMode();
+if(token)show().catch(e=>{if(e.status===401){token='';localStorage.removeItem('bbk-token')}
+ else $('msg').textContent=e.message});
 </script></body></html>
