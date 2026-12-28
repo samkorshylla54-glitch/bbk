@@ -16,6 +16,17 @@ preparation, WhatsApp sharing, print invoices, CSV export and backup.
   saved on the phone and synced later.
 - **Safer cancellation:** cancelling an invoice reverses its stock movement.
 - **Weighted purchase cost:** purchases update average inventory cost.
+- **Camera barcode scanning:** scan in Billing to add an item, or in Items to
+  save a spare part's barcode. Uses BarcodeDetector where available and ZXing
+  fallback for iPhone browsers; camera permission is required.
+- **Edit invoices:** change party/items/quantity/discount/paid; stock and
+  payments are corrected automatically.
+- **Signature:** draw on phone or upload a signature photo; it prints on PDF.
+- **BBK AI:** ask what the shop needs, low-stock reorder quantity/cost, udhar
+  collection list, profit (owner only), GST, expenses and sales.
+- **Owner code:** owner can change the PIN, or reset it with account password.
+- **Data preservation:** phone auto-backup saves items/bills and automatically
+  restores them into an empty account after a hosting reset/update.
 - **Editable PDF invoices:** Classic/Modern/Premium/Thermal themes, custom colour,
   A4/A5/80mm paper, logo letters, title, footer, terms, signature and show/hide
   address, phone, GSTIN, UPI, HSN and amount-in-words. Bills can be shared as a
