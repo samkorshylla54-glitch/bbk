@@ -143,6 +143,9 @@ body.darkbbk{background:#101827;color:#eef3ff}body.darkbbk .card{background:#1a2
 <button id="loginBtn" class="btn btn2" onclick="login()">🔐 Login</button>
 <label class="muted"><input id="showPass" type="checkbox" style="width:auto" onchange="$('pass').type=this.checked?'text':'password'"> Show password</label>
 <button class="btn ghost" onclick="toggleForgot()">Forgot Password?</button>
+<label class="btn btn2" style="display:block;text-align:center">📥 Import Backup from iPhone / Old Phone
+<input type="file" accept=".json,application/json" class="hidden" onchange="importLoginBackup(this)"></label>
+<p class="muted">Android new phone? First download Full Backup from iPhone BBK, send file to Android, then import here with same email/password typed above.</p>
 <div id="forgotBox" class="hidden">
 <h4>🔑 Reset Password with OTP</h4>
 <p class="muted">OTP will come on your registered email or mobile number. OTP is valid for 10 minutes.</p>
@@ -608,7 +611,18 @@ async function login(){const id=$('email').value.trim()||$('regPhone').value.tri
   $('msg').style.color='#c40f24';$('msg').textContent=e.message}
  finally{btn.disabled=false;btn.textContent='🔐 Login'}}
 
-async function toggleForgot(){$('forgotBox').classList.toggle('hidden');
+async 
+async function importLoginBackup(input){const file=input.files?.[0];if(!file)return;
+ const identifier=$('email').value.trim(),password=$('password').value;
+ if(!identifier||!password)return alert('First type same email/mobile and password above, then import backup.');
+ try{const backup=JSON.parse(await file.text());
+  localStorage.setItem('bbk-phone-backup',JSON.stringify(backup));
+  const r=await api('/auth/login-restore','POST',{identifier,password,backup});
+  localStorage.setItem('bbk-token',r.token);token=r.token;
+  alert('Account imported ✅ Your items will restore now.');
+  await show()}
+ catch(e){alert('Import failed: '+e.message)}}
+function toggleForgot(){$('forgotBox').classList.toggle('hidden');
  if(!$('forgotId').value)$('forgotId').value=$('email').value||$('regPhone').value||'';
  try{const st=await api('/auth/otp-status');
   $('otpStatus').textContent='Email OTP: '+(st.emailConfigured?'ready ✅':'not connected yet')+
