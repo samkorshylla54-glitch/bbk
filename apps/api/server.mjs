@@ -7,12 +7,16 @@ db.exec(fs.readFileSync(new URL('../../db/migrations/001_init.sql', import.meta.
 {
   const cols = db.prepare('PRAGMA table_info(businesses)').all().map(c=>c.name);
   if (!cols.includes('invoice_style')) db.exec('ALTER TABLE businesses ADD COLUMN invoice_style TEXT');
+  if (!cols.includes('reminder_settings')) db.exec('ALTER TABLE businesses ADD COLUMN reminder_settings TEXT');
   for(const c of ['city','district','pin_code','landmark'])
     if(!cols.includes(c)) db.exec('ALTER TABLE businesses ADD COLUMN '+c+' TEXT');
   const userCols = db.prepare('PRAGMA table_info(users)').all().map(c=>c.name);
   if (!userCols.includes('phone')) db.exec('ALTER TABLE users ADD COLUMN phone TEXT');
   if (!userCols.includes('recovery_code_hash')) db.exec('ALTER TABLE users ADD COLUMN recovery_code_hash TEXT');
   if (!userCols.includes('recovery_attempts')) db.exec('ALTER TABLE users ADD COLUMN recovery_attempts INTEGER DEFAULT 0');
+  db.exec(`CREATE TABLE IF NOT EXISTS reminder_logs(
+    id INTEGER PRIMARY KEY, business_id INTEGER NOT NULL, party_id INTEGER,
+    channel TEXT, status TEXT, amount_paise INTEGER, created_at INTEGER NOT NULL)`);
   db.exec(`CREATE TABLE IF NOT EXISTS password_resets(
     id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id),
     channel TEXT NOT NULL, destination TEXT, otp_hash TEXT NOT NULL,
@@ -85,6 +89,28 @@ async function sendOtpSms(phone, otp) {
   }
   return {configured:false,provider:null};
 }
+
+const reminderProvider=()=>process.env.TWILIO_ACCOUNT_SID&&process.env.TWILIO_AUTH_TOKEN&&process.env.TWILIO_WHATSAPP_FROM
+ ?'WhatsApp API':process.env.TWILIO_ACCOUNT_SID&&process.env.TWILIO_AUTH_TOKEN&&process.env.TWILIO_FROM_NUMBER?'SMS':null;
+async function sendCreditMessage(phone,text){
+ const mobile='91'+normalizePhone(phone);
+ if(!process.env.TWILIO_ACCOUNT_SID||!process.env.TWILIO_AUTH_TOKEN)return{configured:false};
+ const from=process.env.TWILIO_WHATSAPP_FROM||process.env.TWILIO_FROM_NUMBER;
+ if(!from)return{configured:false};
+ const whatsapp=!!process.env.TWILIO_WHATSAPP_FROM;
+ const auth64=Buffer.from(process.env.TWILIO_ACCOUNT_SID+':'+process.env.TWILIO_AUTH_TOKEN).toString('base64');
+ const form=new URLSearchParams({To:(whatsapp?'whatsapp:':'')+'+'+mobile,
+  From:(whatsapp&&!from.startsWith('whatsapp:')?'whatsapp:':'')+from,Body:text});
+ const r=await fetch(`https://api.twilio.com/2010-04-01/Accounts/${process.env.TWILIO_ACCOUNT_SID}/Messages.json`,
+  {method:'POST',headers:{Authorization:'Basic '+auth64,'Content-Type':'application/x-www-form-urlencoded'},body:form});
+ if(!r.ok)throw new Error('Message provider failed');
+ return{configured:true,provider:whatsapp?'WhatsApp API':'SMS'}}
+function creditCustomers(bizId,minDuePaise=0){return db.prepare(`SELECT p.*,
+ COALESCE((SELECT SUM(total_paise-paid_paise) FROM invoices WHERE party_id=p.id
+  AND doc_type='sale' AND status IN ('open','partial')),0)+p.opening_balance_paise receivable_paise
+ FROM parties p WHERE p.business_id=? AND p.kind IN ('customer','both') AND p.phone IS NOT NULL
+ ORDER BY receivable_paise DESC`).all(bizId).filter(p=>p.receivable_paise>Math.max(0,minDuePaise||0)
+  &&normalizePhone(p.phone).length===10)}
 const body = req => new Promise(r => { let d=''; req.on('data',c=>d+=c); req.on('end',()=>r(JSON.parse(d||'{}'))); });
 
 http.createServer(async (req, res) => {
@@ -561,6 +587,51 @@ http.createServer(async (req, res) => {
       for (const l of b.lines) db.prepare('INSERT INTO journal_lines(entry_id,account_id,debit_paise,credit_paise) VALUES(?,?,?,?)')
         .run(e.lastInsertRowid,l.account_id,l.debit_paise||0,l.credit_paise||0);
       return send(res,201,{id:Number(e.lastInsertRowid)});
+    }
+
+    if (req.url === '/reminders/settings' && req.method === 'GET') {
+      const biz=db.prepare('SELECT reminder_settings FROM businesses WHERE id=?').get(u.biz);
+      let settings={enabled:true,everyDays:1,minDueRupees:1,
+        template:'Namaste {name}, your credit balance with {shop} is {amount}. Please pay when possible. Thank you!'};
+      try{settings={...settings,...JSON.parse(biz?.reminder_settings||'{}')}}catch{}
+      return send(res,200,{settings,provider:reminderProvider(),
+        dueCount:creditCustomers(u.biz,(settings.minDueRupees||0)*100).length});
+    }
+    if (req.url === '/reminders/settings' && req.method === 'PUT') {
+      if(u.role!=='owner')return send(res,403,{error:'Owner only'});
+      const b=await body(req);
+      const settings={enabled:!!b.enabled,everyDays:Math.min(30,Math.max(1,+b.everyDays||1)),
+        minDueRupees:Math.max(0,+b.minDueRupees||0),
+        template:String(b.template||'').slice(0,500)||'Namaste {name}, your credit balance with {shop} is {amount}. Please pay when possible. Thank you!',
+        lastAutoAt:b.lastAutoAt||null};
+      db.prepare('UPDATE businesses SET reminder_settings=? WHERE id=?').run(JSON.stringify(settings),u.biz);
+      return send(res,200,{settings,provider:reminderProvider()});
+    }
+    if (req.url === '/reminders/send-credit' && req.method === 'POST') {
+      const biz=db.prepare('SELECT * FROM businesses WHERE id=?').get(u.biz);
+      let settings={enabled:true,everyDays:1,minDueRupees:1,
+        template:'Namaste {name}, your credit balance with {shop} is {amount}. Please pay when possible. Thank you!'};
+      try{settings={...settings,...JSON.parse(biz?.reminder_settings||'{}')}}catch{}
+      const due=creditCustomers(u.biz,(settings.minDueRupees||0)*100);
+      const results=[];
+      for(const party of due){
+        const amount='Rs.'+(party.receivable_paise/100).toFixed(2);
+        const text=settings.template.replaceAll('{name}',party.name)
+          .replaceAll('{shop}',biz.name).replaceAll('{amount}',amount);
+        const phone='91'+normalizePhone(party.phone);
+        let status='queued',provider=reminderProvider();
+        if(provider){try{await sendCreditMessage(party.phone,text);status='sent'}
+          catch{status='failed'}}
+        db.prepare('INSERT INTO reminder_logs(business_id,party_id,channel,status,amount_paise,created_at) VALUES(?,?,?,?,?,?)')
+          .run(u.biz,party.id,provider||'WhatsApp link',status,party.receivable_paise,Date.now());
+        results.push({partyId:party.id,name:party.name,phone:party.phone,
+          amountPaise:party.receivable_paise,status,text,
+          whatsappUrl:'https://wa.me/'+phone+'?text='+encodeURIComponent(text)});
+      }
+      settings.lastAutoAt=Date.now();
+      db.prepare('UPDATE businesses SET reminder_settings=? WHERE id=?').run(JSON.stringify(settings),u.biz);
+      return send(res,200,{provider:reminderProvider(),sent:results.filter(r=>r.status==='sent').length,
+        queued:results.filter(r=>r.status==='queued').length,failed:results.filter(r=>r.status==='failed').length,results});
     }
     if (req.url === '/parties' && req.method === 'GET') {
       const rows=db.prepare(`SELECT p.*,
