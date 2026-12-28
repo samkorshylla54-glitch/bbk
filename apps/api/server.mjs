@@ -698,7 +698,7 @@ http.createServer(async (req, res) => {
     }
     if (req.url === '/parties' && req.method === 'GET') {
       const rows=db.prepare(`SELECT p.*,
-        COALESCE((SELECT SUM(total_paise-paid_paise) FROM invoices WHERE party_id=p.id AND doc_type='sale' AND status IN ('open','partial')),0) receivable_paise,
+        COALESCE((SELECT SUM(total_paise-paid_paise) FROM invoices WHERE party_id=p.id AND doc_type='sale' AND status IN ('open','partial')),0)+CASE WHEN p.kind IN ('customer','both') THEN p.opening_balance_paise ELSE 0 END receivable_paise,
         COALESCE((SELECT SUM(total_paise-paid_paise) FROM invoices WHERE party_id=p.id AND doc_type='purchase' AND status IN ('open','partial')),0) payable_paise
         FROM parties p WHERE p.business_id=? ORDER BY p.name`).all(u.biz);
       return send(res,200,rows);

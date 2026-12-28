@@ -1033,11 +1033,16 @@ function reorderNeed(p){return Math.max(10,Math.ceil((p.min_stock||5)*2-(p.stock
 async function askBBKAI(question){const q=(question||$('aiQuestion').value||'').toLowerCase().trim();
  const out=$('aiAnswer');out.innerHTML='🤖 Checking your shop data…';
  try{
+  [parties,invoices]=await Promise.all([api('/parties'),api('/invoices')]);
   const low=products.filter(p=>p.stock<=(p.min_stock||0)).sort((a,b)=>a.stock-b.stock);
-  const dues=parties.filter(p=>p.receivable_paise>0).sort((a,b)=>b.receivable_paise-a.receivable_paise);
+  const dues=parties.filter(p=>p.receivable_paise>0).map(p=>({id:p.id,name:p.name,phone:p.phone,receivable_paise:p.receivable_paise}));
+  const walkIn=invoices.filter(i=>i.doc_type==='sale'&&!i.party_id&&['open','partial'].includes(i.status)&&i.total_paise>i.paid_paise);
+  if(walkIn.length)dues.push({id:0,name:'Walk-in customer ('+walkIn.map(i=>i.number).join(', ')+')',phone:'',
+   receivable_paise:walkIn.reduce((sum,i)=>sum+i.total_paise-i.paid_paise,0)});
+  dues.sort((a,b)=>b.receivable_paise-a.receivable_paise);
   const payables=parties.filter(p=>p.payable_paise>0).sort((a,b)=>b.payable_paise-a.payable_paise);
   let html='';
-  if(q.includes('low')||q.includes('stock')||q.includes('reorder')||q.includes('purchase')||q.includes('need')){
+  if((q.includes('low')||q.includes('stock')||q.includes('reorder')||q.includes('purchase'))&&!q.includes('udhar')){
    html=low.length?`<b>⚠️ ${low.length} item(s) need purchase</b><br>`+low.map(p=>{
     const need=reorderNeed(p);const cost=need*(p.purchase_price_paise||0);
     return `• ${esc(p.name)}: stock ${p.stock}, order <b>${need} ${esc(p.unit||'pcs')}</b>${owner&&cost?' · approx '+inr(cost):' · purchase cost 🔒 Owner'}`}).join('<br>')+
@@ -1047,7 +1052,7 @@ async function askBBKAI(question){const q=(question||$('aiQuestion').value||'').
   }else if(q.includes('udhar')||q.includes('due')||q.includes('collect')||q.includes('baki')){
    html=dues.length?`<b>💰 Total udhar to collect: ${inr(dues.reduce((s,p)=>s+p.receivable_paise,0))}</b><br>`+
     dues.slice(0,10).map(p=>`• ${esc(p.name)}: <b>${inr(p.receivable_paise)}</b> ${p.phone?`<button class="smallbtn greenb" onclick="remindParty(${p.id})">WhatsApp</button>`:''}`).join('<br>')
-    :'✅ No customer udhar pending.';
+    :'✅ No customer udhar pending. Udhar shows when sale bill paid amount is less than total, or customer opening balance is added.';
    if(payables.length)html+=`<br><br><b>Supplier payables: ${inr(payables.reduce((s,p)=>s+p.payable_paise,0))}</b><br>`+
     payables.slice(0,5).map(p=>`• ${esc(p.name)}: ${inr(p.payable_paise)}`).join('<br>');
   }else if(q.includes('profit')||q.includes('munafa')){
