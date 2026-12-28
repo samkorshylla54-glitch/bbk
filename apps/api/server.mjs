@@ -7,6 +7,13 @@ db.exec(fs.readFileSync(new URL('../../db/migrations/001_init.sql', import.meta.
 {
   const cols = db.prepare('PRAGMA table_info(businesses)').all().map(c=>c.name);
   if (!cols.includes('invoice_style')) db.exec('ALTER TABLE businesses ADD COLUMN invoice_style TEXT');
+  const userCols = db.prepare('PRAGMA table_info(users)').all().map(c=>c.name);
+  if (!userCols.includes('phone')) db.exec('ALTER TABLE users ADD COLUMN phone TEXT');
+  db.exec(`CREATE TABLE IF NOT EXISTS password_resets(
+    id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id),
+    channel TEXT NOT NULL, destination TEXT, otp_hash TEXT NOT NULL,
+    expires_at INTEGER NOT NULL, attempts INTEGER DEFAULT 0,
+    created_at INTEGER NOT NULL, used_at INTEGER)`);
 }
 const SECRET = process.env.JWT_SECRET || 'dev-only-change-me';
 const hash = p => { const s = crypto.randomBytes(16).toString('hex');
@@ -19,6 +26,59 @@ const auth = req => { try { const [body, sig] = (req.headers.authorization||'').
   if (crypto.createHmac('sha256', SECRET).update(body).digest('base64url') !== sig) return null;
   const u = JSON.parse(Buffer.from(body, 'base64url')); return u.exp > Date.now() ? u : null; } catch { return null; } };
 const send = (res, code, obj) => { res.writeHead(code, {'Content-Type':'application/json','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Content-Type,Authorization'}); res.end(JSON.stringify(obj)); };
+const normalizePhone = v => String(v||'').replace(/\D/g,'').slice(-10);
+const otpHash = (userId, otp) => crypto.createHmac('sha256', SECRET).update(userId+':'+otp).digest('hex');
+function findResetUser(identifier) {
+  const id = String(identifier||'').trim().toLowerCase();
+  if (!id) return null;
+  if (id.includes('@')) return db.prepare(`SELECT users.*,businesses.phone AS business_phone
+    FROM users JOIN businesses ON businesses.id=users.business_id WHERE lower(users.email)=?`).get(id) || null;
+  const phone = normalizePhone(id);
+  if (phone.length !== 10) return null;
+  const rows = db.prepare(`SELECT users.*,businesses.phone AS business_phone
+    FROM users JOIN businesses ON businesses.id=users.business_id`).all();
+  return rows.find(r => normalizePhone(r.phone)===phone || normalizePhone(r.business_phone)===phone) || null;
+}
+async function sendOtpEmail(to, otp) {
+  const subject='BBK password reset OTP';
+  const text=`Your BBK password reset OTP is ${otp}. It expires in 10 minutes. Do not share it with anyone.`;
+  if (process.env.RESEND_API_KEY) {
+    const r=await fetch('https://api.resend.com/emails',{method:'POST',
+      headers:{Authorization:'Bearer '+process.env.RESEND_API_KEY,'Content-Type':'application/json'},
+      body:JSON.stringify({from:process.env.OTP_FROM_EMAIL||'BBK <onboarding@resend.dev>',to:[to],subject,text})});
+    if(!r.ok) throw new Error('Email OTP provider failed');
+    return {configured:true,provider:'Resend'};
+  }
+  if (process.env.SENDGRID_API_KEY && process.env.OTP_FROM_EMAIL) {
+    const r=await fetch('https://api.sendgrid.com/v3/mail/send',{method:'POST',
+      headers:{Authorization:'Bearer '+process.env.SENDGRID_API_KEY,'Content-Type':'application/json'},
+      body:JSON.stringify({personalizations:[{to:[{email:to}]}],from:{email:process.env.OTP_FROM_EMAIL},subject,
+        content:[{type:'text/plain',value:text}]})});
+    if(!r.ok) throw new Error('Email OTP provider failed');
+    return {configured:true,provider:'SendGrid'};
+  }
+  return {configured:false,provider:null};
+}
+async function sendOtpSms(phone, otp) {
+  const mobile='91'+normalizePhone(phone);
+  if (process.env.MSG91_AUTH_KEY && process.env.MSG91_TEMPLATE_ID) {
+    const url='https://control.msg91.com/api/v5/otp?template_id='+encodeURIComponent(process.env.MSG91_TEMPLATE_ID)+
+      '&mobile='+encodeURIComponent(mobile)+'&authkey='+encodeURIComponent(process.env.MSG91_AUTH_KEY);
+    const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({otp})});
+    if(!r.ok) throw new Error('SMS OTP provider failed');
+    return {configured:true,provider:'MSG91'};
+  }
+  if (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_FROM_NUMBER) {
+    const auth64=Buffer.from(process.env.TWILIO_ACCOUNT_SID+':'+process.env.TWILIO_AUTH_TOKEN).toString('base64');
+    const form=new URLSearchParams({To:'+'+mobile,From:process.env.TWILIO_FROM_NUMBER,
+      Body:`Your BBK password reset OTP is ${otp}. It expires in 10 minutes. Do not share it.`});
+    const r=await fetch(`https://api.twilio.com/2010-04-01/Accounts/${process.env.TWILIO_ACCOUNT_SID}/Messages.json`,
+      {method:'POST',headers:{Authorization:'Basic '+auth64,'Content-Type':'application/x-www-form-urlencoded'},body:form});
+    if(!r.ok) throw new Error('SMS OTP provider failed');
+    return {configured:true,provider:'Twilio'};
+  }
+  return {configured:false,provider:null};
+}
 const body = req => new Promise(r => { let d=''; req.on('data',c=>d+=c); req.on('end',()=>r(JSON.parse(d||'{}'))); });
 
 http.createServer(async (req, res) => {
@@ -33,10 +93,10 @@ http.createServer(async (req, res) => {
       const b = await body(req);
       if (!b.businessName || !b.name || !b.email || !b.password || b.password.length < 6)
         return send(res, 400, {error:'businessName, name, email and password (6+ chars) required'});
-      const biz = db.prepare('INSERT INTO businesses(name,gstin,state_code) VALUES(?,?,?)')
-        .run(b.businessName, b.gstin||null, b.stateCode||'17');
-      const user = db.prepare('INSERT INTO users(business_id,name,email,password_hash,role) VALUES(?,?,?,?,?)')
-        .run(biz.lastInsertRowid, b.name, b.email.toLowerCase(), hash(b.password), 'owner');
+      const biz = db.prepare('INSERT INTO businesses(name,phone,gstin,state_code) VALUES(?,?,?,?)')
+        .run(b.businessName, b.phone||null, b.gstin||null, b.stateCode||'17');
+      const user = db.prepare('INSERT INTO users(business_id,name,email,phone,password_hash,role) VALUES(?,?,?,?,?,?)')
+        .run(biz.lastInsertRowid, b.name, b.email.toLowerCase(), b.phone||null, hash(b.password), 'owner');
       for (const [n,k] of [['Cash','cash'],['Bank','bank'],['Sales','income'],['Purchases','expense'],['Expenses','expense']])
         db.prepare('INSERT INTO accounts(business_id,name,kind) VALUES(?,?,?)').run(biz.lastInsertRowid,n,k);
       db.prepare('INSERT INTO audit_logs(business_id,user_id,action) VALUES(?,?,?)').run(biz.lastInsertRowid,user.lastInsertRowid,'register');
@@ -47,6 +107,65 @@ http.createServer(async (req, res) => {
       const u = db.prepare('SELECT * FROM users WHERE email=?').get((b.email||'').toLowerCase());
       if (!u || !verify(b.password||'', u.password_hash)) return send(res, 401, {error:'Invalid email or password'});
       return send(res, 200, {token: token(u), role: u.role});
+    }
+    if (req.url === '/auth/otp-status' && req.method === 'GET') {
+      return send(res,200,{
+        emailConfigured:!!(process.env.RESEND_API_KEY||(process.env.SENDGRID_API_KEY&&process.env.OTP_FROM_EMAIL)),
+        smsConfigured:!!((process.env.MSG91_AUTH_KEY&&process.env.MSG91_TEMPLATE_ID)||
+          (process.env.TWILIO_ACCOUNT_SID&&process.env.TWILIO_AUTH_TOKEN&&process.env.TWILIO_FROM_NUMBER))
+      });
+    }
+    if (req.url === '/auth/forgot-password' && req.method === 'POST') {
+      const b=await body(req);
+      const identifier=String(b.identifier||'').trim();
+      const channel=b.channel==='phone'||(!identifier.includes('@')&&normalizePhone(identifier).length===10)?'phone':'email';
+      const user=findResetUser(identifier);
+      // Generic response prevents account discovery.
+      if (!user) return send(res,200,{ok:true,channel,message:'If this account exists, an OTP will be sent.'});
+      const recent=db.prepare('SELECT COUNT(*) c FROM password_resets WHERE user_id=? AND created_at>?')
+        .get(user.id,Date.now()-60*60*1000).c;
+      if (recent>=3) return send(res,429,{error:'Too many OTP requests. Try again after 1 hour.'});
+      const otp=String(crypto.randomInt(100000,1000000));
+      db.prepare('DELETE FROM password_resets WHERE user_id=? AND channel=? AND used_at IS NULL').run(user.id,channel);
+      db.prepare(`INSERT INTO password_resets(user_id,channel,destination,otp_hash,expires_at,attempts,created_at)
+        VALUES(?,?,?,?,?,0,?)`).run(user.id,channel,channel==='email'?user.email:normalizePhone(user.phone||user.business_phone),
+        otpHash(user.id,otp),Date.now()+10*60*1000,Date.now());
+      let delivery;
+      try {
+        delivery=channel==='email'?await sendOtpEmail(user.email,otp)
+          :await sendOtpSms(user.phone||user.business_phone,otp);
+      } catch(e) {
+        return send(res,502,{error:'OTP could not be sent. Check email/SMS provider setup.'});
+      }
+      const out={ok:true,channel,deliveryConfigured:delivery.configured,
+        message:delivery.configured?`OTP sent to your ${channel}. It expires in 10 minutes.`
+          :`OTP service is not connected yet. Add ${channel==='email'?'email':'SMS'} provider keys in Render environment.`};
+      if (!delivery.configured && process.env.OTP_TEST_MODE==='1') out.devOtp=otp;
+      return send(res,200,out);
+    }
+    if (req.url === '/auth/reset-password' && req.method === 'POST') {
+      const b=await body(req);
+      if (!b.newPassword || b.newPassword.length<6)
+        return send(res,400,{error:'New password must be at least 6 characters'});
+      const user=findResetUser(b.identifier);
+      if (!user) return send(res,400,{error:'Invalid OTP or account'});
+      const reset=db.prepare(`SELECT * FROM password_resets WHERE user_id=? AND used_at IS NULL
+        ORDER BY id DESC LIMIT 1`).get(user.id);
+      if (!reset || reset.expires_at<Date.now())
+        return send(res,400,{error:'OTP expired. Request a new OTP.'});
+      if (reset.attempts>=5)
+        return send(res,429,{error:'Too many wrong OTP attempts. Request a new OTP.'});
+      const given=otpHash(user.id,String(b.otp||'').trim());
+      const ok=crypto.timingSafeEqual(Buffer.from(given),Buffer.from(reset.otp_hash));
+      if (!ok) {
+        db.prepare('UPDATE password_resets SET attempts=attempts+1 WHERE id=?').run(reset.id);
+        return send(res,400,{error:'Wrong OTP. Check and try again.'});
+      }
+      db.prepare('UPDATE users SET password_hash=? WHERE id=?').run(hash(b.newPassword),user.id);
+      db.prepare('UPDATE password_resets SET used_at=? WHERE id=?').run(Date.now(),reset.id);
+      db.prepare('INSERT INTO audit_logs(business_id,user_id,action) VALUES(?,?,?)')
+        .run(user.business_id,user.id,'password_reset_otp');
+      return send(res,200,{ok:true,message:'Password reset successful. Login with your new password.'});
     }
     const u = auth(req); if (!u) return send(res, 401, {error:'Login required'});
     // Render free disk can reset on redeploy. A signed old token must not pass
@@ -63,6 +182,7 @@ http.createServer(async (req, res) => {
         allow_negative_stock=?,allow_credit_sale=?,invoice_prefix=?,invoice_style=? WHERE id=?`)
         .run(b.name,b.address||null,b.phone||null,b.email||null,b.gstin||null,b.state_code||'17',b.upi_id||null,
              b.allow_negative_stock?1:0,b.allow_credit_sale?1:0,b.invoice_prefix||'INV-',b.invoice_style?JSON.stringify(b.invoice_style):null,u.biz);
+      if (b.phone) db.prepare('UPDATE users SET phone=? WHERE id=?').run(b.phone,u.id);
       return send(res, 200, db.prepare('SELECT * FROM businesses WHERE id=?').get(u.biz));
     }
     if (req.url === '/products' && req.method === 'GET') {
