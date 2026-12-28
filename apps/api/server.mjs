@@ -14,6 +14,12 @@ db.exec(fs.readFileSync(new URL('../../db/migrations/001_init.sql', import.meta.
   if (!userCols.includes('phone')) db.exec('ALTER TABLE users ADD COLUMN phone TEXT');
   if (!userCols.includes('recovery_code_hash')) db.exec('ALTER TABLE users ADD COLUMN recovery_code_hash TEXT');
   if (!userCols.includes('recovery_attempts')) db.exec('ALTER TABLE users ADD COLUMN recovery_attempts INTEGER DEFAULT 0');
+  db.exec(`CREATE TABLE IF NOT EXISTS bank_accounts(
+    id INTEGER PRIMARY KEY,business_id INTEGER NOT NULL,name TEXT NOT NULL,
+    account_no TEXT,opening_balance_paise INTEGER DEFAULT 0,created_at INTEGER)`);
+  db.exec(`CREATE TABLE IF NOT EXISTS cheques(
+    id INTEGER PRIMARY KEY,business_id INTEGER NOT NULL,party_name TEXT,cheque_no TEXT,
+    amount_paise INTEGER DEFAULT 0,due_date TEXT,status TEXT DEFAULT 'pending',created_at INTEGER)`);
   db.exec(`CREATE TABLE IF NOT EXISTS reminder_logs(
     id INTEGER PRIMARY KEY, business_id INTEGER NOT NULL, party_id INTEGER,
     channel TEXT, status TEXT, amount_paise INTEGER, created_at INTEGER NOT NULL)`);
@@ -659,6 +665,36 @@ http.createServer(async (req, res) => {
       db.prepare('UPDATE businesses SET reminder_settings=? WHERE id=?').run(JSON.stringify(settings),u.biz);
       return send(res,200,{provider:reminderProvider(),sent:results.filter(r=>r.status==='sent').length,
         queued:results.filter(r=>r.status==='queued').length,failed:results.filter(r=>r.status==='failed').length,results});
+    }
+
+    if(req.url==='/cash-bank'&&req.method==='GET'){
+      const one=(sql,...a)=>Object.values(db.prepare(sql).get(...a))[0]||0;
+      const cashIn=one(`SELECT COALESCE(SUM(p.amount_paise),0) FROM payments p JOIN invoices i ON i.id=p.invoice_id
+        WHERE p.business_id=? AND p.direction='in' AND i.status!='cancelled'`,u.biz);
+      const cashOut=one(`SELECT COALESCE(SUM(p.amount_paise),0) FROM payments p JOIN invoices i ON i.id=p.invoice_id
+        WHERE p.business_id=? AND p.direction='out' AND i.status!='cancelled'`,u.biz)
+        +one('SELECT COALESCE(SUM(amount_paise),0) FROM expenses WHERE business_id=?',u.biz);
+      return send(res,200,{cashInPaise:cashIn,cashOutPaise:cashOut,cashInHandPaise:cashIn-cashOut,
+        bankAccounts:db.prepare('SELECT * FROM bank_accounts WHERE business_id=? ORDER BY id').all(u.biz),
+        cheques:db.prepare('SELECT * FROM cheques WHERE business_id=? ORDER BY due_date,id').all(u.biz)});
+    }
+    if(req.url==='/bank-accounts'&&req.method==='POST'){
+      const b=await body(req);if(!b.name)return send(res,400,{error:'Bank name required'});
+      const r=db.prepare('INSERT INTO bank_accounts(business_id,name,account_no,opening_balance_paise,created_at) VALUES(?,?,?,?,?)')
+        .run(u.biz,b.name,b.account_no||null,b.opening_balance_paise||0,Date.now());
+      return send(res,201,{id:Number(r.lastInsertRowid)});
+    }
+    if(req.url==='/cheques'&&req.method==='POST'){
+      const b=await body(req);if(!b.cheque_no||!b.amount_paise)return send(res,400,{error:'Cheque number and amount required'});
+      const r=db.prepare('INSERT INTO cheques(business_id,party_name,cheque_no,amount_paise,due_date,status,created_at) VALUES(?,?,?,?,?,?,?)')
+        .run(u.biz,b.party_name||null,b.cheque_no,b.amount_paise,b.due_date||null,'pending',Date.now());
+      return send(res,201,{id:Number(r.lastInsertRowid)});
+    }
+    const chequeM=req.url.match(/^\/cheques\/(\d+)$/);
+    if(chequeM&&req.method==='PUT'){const b=await body(req);
+      db.prepare('UPDATE cheques SET status=? WHERE id=? AND business_id=?')
+        .run(['pending','cleared','bounced'].includes(b.status)?b.status:'pending',chequeM[1],u.biz);
+      return send(res,200,{ok:true});
     }
     if (req.url === '/parties' && req.method === 'GET') {
       const rows=db.prepare(`SELECT p.*,
