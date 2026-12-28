@@ -70,7 +70,12 @@ input[type=color]{height:42px;padding:4px}
 <button class="btn btn2" onclick="sendForgotOtp()">Send OTP</button>
 <input id="forgotOtp" inputmode="numeric" placeholder="Enter 6-digit OTP">
 <input id="forgotNewPass" type="password" placeholder="New password">
-<button class="btn" onclick="resetForgotPassword()">Reset Password</button>
+<button class="btn" onclick="resetForgotPassword()">Reset Password with OTP</button>
+<h4>🆘 Or use Owner Recovery Code</h4>
+<p class="muted">No email/SMS needed. Use the recovery code you saved from More → Owner Code.</p>
+<input id="recoveryCode" placeholder="Recovery code (XXXX-XXXX-XXXX)">
+<input id="recoveryNewPass" type="password" placeholder="New password">
+<button class="btn btn3" onclick="resetWithRecoveryCode()">Reset with Recovery Code</button>
 </div><p id="msg" class="red"></p></section>
 
 <section id="app" class="hidden">
@@ -209,6 +214,8 @@ input[type=color]{height:42px;padding:4px}
 <p class="muted">Staff mode hides purchase price, margin, stock value and profit. Default owner code is 1234 — owner can change it here.</p>
 <button class="btn" onclick="changePin()">Change Owner Code</button>
 <button class="btn ghost" onclick="resetPinWithPassword()">Forgot Code? Reset with Account Password</button>
+<button class="btn btn2" onclick="generateRecoveryCode()">🆘 Generate Password Recovery Code</button>
+<p class="muted">Save recovery code in diary/screenshot. If owner forgets password, this code resets it without email/SMS. One-time use.</p>
 <button class="btn ghost" onclick="logout()">Logout</button></div>
 </div>
 </section></main>
@@ -269,6 +276,19 @@ async function resetForgotPassword(){try{const d=await api('/auth/reset-password
  $('msg').style.color='#087a43';$('msg').textContent=d.message;
  if($('forgotId').value.includes('@'))$('email').value=$('forgotId').value.trim();
  $('pass').value='';$('forgotOtp').value='';$('forgotNewPass').value=''}
+ catch(e){$('msg').style.color='#c40f24';$('msg').textContent=e.message}}
+
+async function generateRecoveryCode(){if(!owner)return alert('Unlock Owner mode first');
+ if(!confirm('Generate a new recovery code? Old recovery code will stop working.'))return;
+ try{const d=await api('/auth/recovery-code','POST',{});
+  prompt('SAVE THIS RECOVERY CODE SAFELY. It works one time:',d.recoveryCode);
+  alert('Recovery code generated ✅ Save it in diary or screenshot. Do not share with staff.')}
+ catch(e){alert(e.message)}}
+async function resetWithRecoveryCode(){try{const d=await api('/auth/reset-with-recovery','POST',
+ {identifier:$('forgotId').value.trim(),recoveryCode:$('recoveryCode').value.trim(),newPassword:$('recoveryNewPass').value});
+ $('msg').style.color='#087a43';$('msg').textContent=d.message;
+ if($('forgotId').value.includes('@'))$('email').value=$('forgotId').value.trim();
+ $('pass').value='';$('recoveryCode').value='';$('recoveryNewPass').value=''}
  catch(e){$('msg').style.color='#c40f24';$('msg').textContent=e.message}}
 function logout(){token='';localStorage.removeItem('bbk-token');location.reload()}
 async function show(){
