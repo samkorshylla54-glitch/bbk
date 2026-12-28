@@ -93,6 +93,7 @@ async function show(){$('auth').style.display='none';$('app').style.display='blo
  $('bills').innerHTML=invs.length?invs.slice(0,10).map(i=>`<div class="row"><div><b>${i.number}</b> ${i.doc_type}<br><small>${i.date} · ${i.status}</small></div><div>${inr(i.total_paise)}${i.status!=='paid'&&i.status!=='cancelled'?` <button class="pill" onclick="payBill(${i.id},${i.total_paise},${i.paid_paise})">Pay</button>`:''}</div></div>`).join(''):'<p><small>No bills yet.</small></p>';
  const parties=await api('/parties');
  $('parties').innerHTML=parties.length?parties.map(p=>`<div class="row"><div><b>${p.name}</b><br><small>${p.kind} ${p.phone||''}</small></div><span class="badge">${inr(p.receivable_paise-p.payable_paise)}</span></div>`).join(''):'<p><small>No parties yet.</small></p>';
+}
 async function makeBill(){const sel=$('billItem');if(!sel.value)return alert('Add an item first');
  const p=JSON.parse(sel.value);const qty=+$('billQty').value||1;
  const total=Math.round(qty*p.sale_price_paise*(1+(p.gst_rate||0)/100));
