@@ -210,6 +210,18 @@ input[type=color]{height:42px;padding:4px}
 <div class="two"><input id="partyGstin" placeholder="GSTIN (optional)"><input id="partyOpening" type="number" placeholder="Opening balance ₹"></div>
 <input id="partyAddress" placeholder="Address (optional)">
 <button class="btn btn2" onclick="addParty()">+ Add Party</button></div>
+
+<div class="card"><h3>📩 Automatic Credit Reminder</h3>
+<p class="muted">BBK finds credit customers with balance due and prepares/sends reminder message.</p>
+<label class="muted"><input id="reminderEnabled" type="checkbox" style="width:auto"> Automatic reminder ON</label>
+<div class="two"><select id="reminderDays"><option value="1" selected>Every 1 day</option><option value="3">Every 3 days</option>
+<option value="7">Every 7 days</option><option value="15">Every 15 days</option><option value="30">Every 30 days</option></select>
+<input id="reminderMin" type="number" placeholder="Minimum due ₹"></div>
+<textarea id="reminderTemplate" placeholder="Message: Namaste {name}, your credit balance with {shop} is {amount}. Please pay when possible. Thank you!"></textarea>
+<p id="reminderStatus" class="muted"></p>
+<button class="btn btn2" onclick="saveReminderSettings()">Save Automatic Reminder</button>
+<button class="btn btn3" onclick="sendCreditReminders()">📩 Send to Credit Customers Now</button>
+<div id="reminderQueue"></div></div>
 <div class="card"><h3>Parties & Udhar</h3><input id="partySearch" placeholder="Search party / phone" oninput="renderParties()">
 <div id="parties"></div><div id="ledger"></div></div>
 </div>
@@ -423,7 +435,7 @@ function renderProfileBox(){if(!biz)return;const missing=[];
  const box=$('profileBox');box.classList.toggle('hidden',!missing.length);
  if(missing.length)box.innerHTML=`🏪 Complete business profile: add ${missing.join(', ')} for proper invoice.
  <button class="smallbtn" onclick="go('more')">Add Now</button>`}
-function renderAll(){renderProfileBox();renderDash();renderDashboard();renderInsights();renderItemPicker();renderCart();renderBills();renderProducts();renderParties();renderExpenses();fillPartySelect()}
+function renderAll(){renderProfileBox();renderDash();renderDashboard();renderInsights();renderItemPicker();renderCart();renderBills();renderProducts();renderParties();renderExpenses();fillPartySelect();loadReminderSettings()}
 function renderDash(){
  const cards=[["You'll Get",inr(dash.receivablesPaise),'green'],["You'll Give",inr(dash.payablesPaise),'red'],
  ['Today Sale',inr(dash.todaySalesPaise),'blue'],['Month Sale',inr(dash.monthSalesPaise),'blue'],
@@ -988,6 +1000,38 @@ function remindParty(id){const p=parties.find(x=>x.id===id);if(!p?.phone)return;
  const bal=p.receivable_paise-p.payable_paise;
  const text=`Namaste ${p.name}, your balance with ${biz.name} is ${inr(Math.abs(bal))}. Please pay when possible. Thank you!`;
  const phone=p.phone.replace(/\D/g,'');window.open('https://wa.me/'+(phone.length===10?'91'+phone:phone)+'?text='+encodeURIComponent(text),'_blank')}
+
+let reminderSettings=null,reminderQueue=[];
+async function loadReminderSettings(){try{const d=await api('/reminders/settings');reminderSettings=d.settings;
+ $('reminderEnabled').checked=!!d.settings.enabled;$('reminderDays').value=String(d.settings.everyDays||7);
+ $('reminderMin').value=d.settings.minDueRupees||1;$('reminderTemplate').value=d.settings.template||'';
+ $('reminderStatus').textContent=(d.provider?'Automatic sending ready: '+d.provider+'. ':'WhatsApp link mode: BBK prepares message, tap customer to send. ')
+  +d.dueCount+' credit customer(s) due.';
+ if(d.settings.enabled&&(!d.settings.lastAutoAt||Date.now()-d.settings.lastAutoAt>=(d.settings.everyDays||7)*864e5))
+  sendCreditReminders(true);
+ }catch(e){$('reminderStatus').textContent=e.message}}
+async function saveReminderSettings(){try{const d=await api('/reminders/settings','PUT',{
+ enabled:$('reminderEnabled').checked,everyDays:+$('reminderDays').value,
+ minDueRupees:+$('reminderMin').value||0,template:$('reminderTemplate').value.trim(),
+ lastAutoAt:reminderSettings?.lastAutoAt||null});reminderSettings=d.settings;
+ alert('Automatic credit reminder saved ✅');loadReminderSettings()}catch(e){alert(e.message)}}
+async function sendCreditReminders(auto=false){try{await saveReminderSettingsSilent();
+ const d=await api('/reminders/send-credit','POST',{});reminderQueue=d.results;
+ $('reminderStatus').textContent=d.provider?
+  `Automatic message sent to ${d.sent} credit customer(s). Failed ${d.failed}.`:
+  `${d.queued} credit customer message(s) ready. Tap WhatsApp for each customer to send.`;
+ $('reminderQueue').innerHTML=d.results.length?d.results.map(r=>`<div class="row">
+  <div class="grow"><b>${esc(r.name)}</b><br><small class="muted">${inr(r.amountPaise)} · ${r.status}</small></div>
+  ${r.status==='queued'?`<button class="smallbtn greenb" onclick="openReminder(${r.partyId})">WhatsApp</button>`:'✅'}</div>`).join('')
+  :'<p class="muted">No credit customer due with phone number.</p>';
+ if(!auto)alert(d.provider?`Message sent to ${d.sent} credit customer(s) ✅`:
+  `${d.queued} credit customer message(s) ready. Tap WhatsApp button to send.`);
+ }catch(e){if(!auto)alert(e.message)}}
+async function saveReminderSettingsSilent(){const d=await api('/reminders/settings','PUT',{
+ enabled:$('reminderEnabled').checked,everyDays:+$('reminderDays').value,
+ minDueRupees:+$('reminderMin').value||0,template:$('reminderTemplate').value.trim(),
+ lastAutoAt:reminderSettings?.lastAutoAt||null});reminderSettings=d.settings}
+function openReminder(id){const r=reminderQueue.find(x=>x.partyId===id);if(r)window.open(r.whatsappUrl,'_blank')}
 function renderExpenses(){$('expenses').innerHTML=expenses.length?expenses.slice(0,15).map(e=>
  `<div class="row"><div><b>${esc(e.category)}</b><br><small class="muted">${e.date} · ${esc(e.method||'Cash')} ${esc(e.note||'')}</small></div><b class="red">${inr(e.amount_paise)}</b></div>`).join('')
  :'<p class="muted">No expenses yet.</p>'}
