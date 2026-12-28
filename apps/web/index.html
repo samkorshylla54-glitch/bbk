@@ -104,9 +104,8 @@ async function payBill(id,total,paid){const amt=prompt('Payment amount ₹',((to
 async function addParty(){await api('/parties','POST',{name:$('partyName').value,phone:$('partyPhone').value,kind:$('partyKind').value});show()}
 async function addExpense(){await api('/expenses','POST',{category:$('expCat').value||'Other',amount_paise:+$('expAmt').value*100});show()}
 async function addProduct(){await api('/products','POST',{name:$('pname').value,sale_price_paise:+$('pprice').value*100,purchase_price_paise:+$('pcost').value*100,opening_stock:+$('pstock').value});show()}
- await api('/job-cards','POST',{vehicle_id:v.id,complaint:$('complaint').value,labour_paise:+$('labour').value*100});show()}
 async function reports(){const[pl,gst,sum]=await Promise.all([api('/reports/profit-loss'),api('/reports/gst'),api('/reports/summary')]);
- $('report').textContent='Net profit: '+inr(pl.netProfitPaise)+'\nGST net payable: '+inr(gst.gstr3bPreparation.netPayablePaise)+'\nJob cards: '+sum.jobCards+' (open '+sum.openJobCards+')\n'+gst.note;
+ $('report').textContent='Net profit: '+inr(pl.netProfitPaise)+'\nGST net payable: '+inr(gst.gstr3bPreparation.netPayablePaise)+'\n'+gst.note;
  $('report').scrollIntoView()}
 if(token)show().catch(()=>localStorage.removeItem('bbk-token'));
 </script></body></html>
