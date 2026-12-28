@@ -127,6 +127,43 @@ http.createServer(async (req, res) => {
       if (!verify(b.password||'', u.password_hash)) return send(res, 401, {error:'Wrong password. Tap Show password and check, or use Forgot Password.'});
       return send(res, 200, {token: token(u), role: u.role});
     }
+
+    if (req.url === '/auth/login-restore' && req.method === 'POST') {
+      const b=await body(req);const identifier=String(b.identifier||'').trim();
+      const backup=b.backup||{};const acct=backup.account||{};const bizx=backup.business||{};
+      const email=String(acct.email||bizx.email||(identifier.includes('@')?identifier:'')).trim().toLowerCase();
+      const phone=normalizePhone(acct.phone||bizx.phone||identifier);
+      const idMatches=(identifier.includes('@')&&identifier.toLowerCase()===email)||
+        (normalizePhone(identifier).length===10&&normalizePhone(identifier)===phone);
+      if(!email||!idMatches||!b.password||b.password.length<6)
+        return send(res,400,{error:'Phone backup does not match this email/mobile'});
+      if(acct.password_hash && !verify(b.password,acct.password_hash))
+        return send(res,401,{error:'Wrong password. Tap Show password and check.'});
+      const existing=db.prepare('SELECT * FROM users WHERE email=?').get(email);
+      if(existing){
+        if(!verify(b.password,existing.password_hash))
+          return send(res,401,{error:'Wrong password. Tap Show password and check.'});
+        return send(res,200,{token:token(existing),role:existing.role,restored:false});
+      }
+      db.exec('BEGIN');
+      try{
+        const biz=db.prepare(`INSERT INTO businesses(name,address,phone,email,gstin,state_code,upi_id,
+          allow_negative_stock,allow_credit_sale,invoice_prefix,invoice_next,invoice_style)
+          VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`).run(bizx.name||'My Shop',bizx.address||null,phone||null,email,
+          bizx.gstin||null,bizx.state_code||'17',bizx.upi_id||null,bizx.allow_negative_stock?1:0,
+          bizx.allow_credit_sale===0?0:1,bizx.invoice_prefix||'INV-',bizx.invoice_next||1,bizx.invoice_style||null);
+        const user=db.prepare('INSERT INTO users(business_id,name,email,phone,password_hash,role) VALUES(?,?,?,?,?,?)')
+          .run(biz.lastInsertRowid,acct.name||bizx.name||'Owner',email,phone||null,
+               acct.password_hash||hash(b.password),'owner');
+        for(const [n,k] of [['Cash','cash'],['Bank','bank'],['Sales','income'],['Purchases','expense'],['Expenses','expense']])
+          db.prepare('INSERT INTO accounts(business_id,name,kind) VALUES(?,?,?)').run(biz.lastInsertRowid,n,k);
+        db.prepare('INSERT INTO audit_logs(business_id,user_id,action) VALUES(?,?,?)')
+          .run(biz.lastInsertRowid,user.lastInsertRowid,'login_restore_account');
+        db.exec('COMMIT');
+        return send(res,200,{token:token({id:Number(user.lastInsertRowid),business_id:Number(biz.lastInsertRowid),role:'owner'}),
+          role:'owner',restored:true,message:'Account restored. Login successful ✅'});
+      }catch(e){db.exec('ROLLBACK');throw e}
+    }
     if (req.url === '/auth/otp-status' && req.method === 'GET') {
       return send(res,200,{
         emailConfigured:!!(process.env.RESEND_API_KEY||(process.env.SENDGRID_API_KEY&&process.env.OTP_FROM_EMAIL)),
@@ -554,6 +591,7 @@ http.createServer(async (req, res) => {
       const tables=['parties','products','invoices','payments','expenses','stock_movements'];
       const out={exportedAt:new Date().toISOString(),businessId:u.biz};
       out.business=db.prepare('SELECT * FROM businesses WHERE id=?').get(u.biz);
+      out.account=db.prepare('SELECT name,email,phone,password_hash,role FROM users WHERE id=?').get(u.id);
       out.invoice_items=db.prepare(`SELECT ii.* FROM invoice_items ii JOIN invoices i ON i.id=ii.invoice_id WHERE i.business_id=?`).all(u.biz);
       for(const t of tables){ try{ out[t]=db.prepare(`SELECT * FROM ${t} WHERE business_id=?`).all(u.biz)
         .map(r=>{const c={...r}; delete c.password_hash; return c;}); }catch{ out[t]=[]; } }
