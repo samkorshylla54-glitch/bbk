@@ -1480,7 +1480,13 @@ function showSettingsHome(){$('settingsTitle').textContent='Settings';
   ['🔐','Owner Privacy & Security','security'],
   ['🤖','BBK AI Assistant','ai'],['💳','Business Card','card'],
   ['☁️','Backup & Sync','backup'],['🎨','Theme & Language','theme'],
-  ['📱','Install App & Help','help']];
+  ['📱','Install App & Help','help'],
+  ['🌍','Global Business','global'],['🧮','Tax Calculator','taxcalc'],
+  ['💱','Currency Converter','fx'],['📈','Profit Margin Calculator','margin'],
+  ['🏷️','Discount & Coupon','discount'],['🚚','Delivery & Shipping','delivery'],
+  ['👨‍💼','Staff & Roles','staff'],['🏬','Branches / Godown','branches'],
+  ['⭐','Customer Loyalty','loyalty'],['🛒','Online Selling','online'],
+  ['📅','Recurring Invoice','recurring'],['🧾','Quotation / Estimate','quote']];
  $('settingsBody').innerHTML='<div class="card menu-card" style="padding:0;overflow:hidden">'+
   rows.map(r=>`<button class="menurow" onclick="showSetting('${r[2]}')">
    <span class="mi">${r[0]}</span><span class="grow">${r[1]}</span><span class="chev">›</span></button>`).join('')+
@@ -1489,7 +1495,11 @@ function showSetting(kind){const titles={general:'General',transaction:'Transact
  invoice:'Invoice Print',gst:'Taxes & GST',message:'Transaction Message',reminders:'Reminders',
  party:'Party',item:'Item',currency:'Multi-Currency',security:'Owner Privacy & Security',
  ai:'BBK AI Assistant',card:'Business Card',backup:'Backup & Sync',theme:'Theme & Language',
- help:'Install App & Help'};
+ help:'Install App & Help',global:'Global Business',taxcalc:'Tax Calculator',
+ fx:'Currency Converter',margin:'Profit Margin Calculator',discount:'Discount & Coupon',
+ delivery:'Delivery & Shipping',staff:'Staff & Roles',branches:'Branches / Godown',
+ loyalty:'Customer Loyalty',online:'Online Selling',recurring:'Recurring Invoice',
+ quote:'Quotation / Estimate'};
  $('settingsTitle').textContent=titles[kind]||'Settings';
  let html='<button class="btn ghost" onclick="showSettingsHome()">‹ All Settings</button><div class="card">';
  if(kind==='general')html+=settingToggle('compact','Compact small UI','Small Vyapar-style screen')+
@@ -1545,12 +1555,73 @@ function showSetting(kind){const titles={general:'General',transaction:'Transact
  else if(kind==='theme')html+=settingToggle('dark','Dark mode','')+
   settingToggle('compact','Compact small UI','')+
   settingSelect('language','Language',['English','Hindi','Hinglish']);
+
+ else if(kind==='global')html+=
+  settingSelect('country',['India','USA','UK','UAE','Australia','Canada','Singapore','Other'])+
+  settingSelect('language',['English','Hindi','Hinglish','Spanish','French','Arabic','Portuguese'])+
+  settingSelect('dateFormat',['DD-MM-YYYY','MM-DD-YYYY','YYYY-MM-DD'])+
+  settingSelect('timezone',['Asia/Kolkata','UTC','America/New_York','Europe/London','Asia/Dubai','Australia/Sydney'])+
+  settingSelect('taxType',['GST','VAT','Sales Tax','No Tax'])+
+  settingSelect('unitSystem',['Metric (kg, litre, metre)','Imperial (lb, gallon, inch)'])+
+  '<p class="muted">🌍 Made for shops, services, wholesale, retail, online sellers in any country.</p>';
+ else if(kind==='taxcalc')html+=
+  '<input id="calcAmount" type="number" placeholder="Amount"><input id="calcTax" type="number" placeholder="Tax % (GST/VAT)">'+
+  '<button class="btn" onclick="calcTax()">Calculate Tax</button><div id="calcOut" class="totalbox"></div>';
+ else if(kind==='fx')html+=
+  '<input id="fxAmount" type="number" placeholder="Amount"><input id="fxRate" type="number" placeholder="Rate (1 USD = ? INR)">'+
+  '<button class="btn" onclick="calcFx()">Convert</button><div id="calcOut" class="totalbox"></div>';
+ else if(kind==='margin')html+=
+  '<input id="costPrice" type="number" placeholder="Purchase / cost price"><input id="salePrice" type="number" placeholder="Sale price">'+
+  '<button class="btn" onclick="calcMargin()">Calculate Profit</button><div id="calcOut" class="totalbox"></div>';
+ else if(kind==='discount')html+=
+  settingInput('couponCode','Coupon code','FIRST10')+settingInput('couponPct','Discount %','10')+
+  '<input id="discAmount" type="number" placeholder="Bill amount"><button class="btn" onclick="calcDiscount()">Calculate Discount</button><div id="calcOut" class="totalbox"></div>';
+ else if(kind==='delivery')html+=
+  settingToggle('deliveryOn','Home delivery available','')+
+  settingInput('deliveryCharge','Delivery charge','50')+
+  settingInput('freeDeliveryAbove','Free delivery above amount','500')+
+  settingInput('deliveryArea','Delivery area / city','');
+ else if(kind==='staff')html+=
+  '<p class="muted">Owner sees profit. Staff makes bills, cannot see purchase price/profit.</p>'+
+  '<button class="btn" onclick="changePin()">Change Owner Code</button>'+
+  settingToggle('staffCanDiscount','Staff can give discount','')+
+  settingToggle('staffCanDelete','Staff can delete bill','Keep OFF for safety');
+ else if(kind==='branches')html+=
+  settingInput('branchName','Branch / godown name','Main Shop')+
+  settingInput('branchCity','Branch city','')+
+  '<p class="muted">Use Manage Companies for separate branch account today.</p>'+
+  '<button class="btn btn2" onclick="closeSettings();manageCompanies()">Manage Companies</button>';
+ else if(kind==='loyalty')html+=
+  settingToggle('loyaltyOn','Customer loyalty points','')+
+  settingInput('pointsPer100','Points per 100 amount','1')+
+  settingInput('pointValue','1 point value','1');
+ else if(kind==='online')html+=
+  settingInput('storeLink','Online store / Instagram / website link','')+
+  settingToggle('whatsappOrder','WhatsApp ordering','Customers order on WhatsApp')+
+  '<button class="btn btn3" onclick="closeSettings();shareBBK()">Share Shop Link</button>';
+ else if(kind==='recurring')html+=
+  settingToggle('recurringOn','Recurring invoice reminder','Monthly rent, service, subscription')+
+  settingSelect('recurringEvery',['Every month','Every week','Every 3 months','Every year'])+
+  '<p class="muted">AI will remind in What shop needs.</p>';
+ else if(kind==='quote')html+=
+  '<p class="muted">Send estimate first, convert to sale when customer agrees.</p>'+
+  '<button class="btn" onclick="closeSettings();startBill(\'estimate\')">New Quotation / Estimate</button>';
  else html+='<button class="btn" onclick="installBBK()">Install BBK App</button>'+
   '<button class="btn btn2" onclick="helpBBK(\'bill\')">How to make bill?</button>'+
   '<button class="btn btn2" onclick="helpBBK(\'pdf\')">How to send PDF?</button>'+
   '<button class="btn btn2" onclick="helpBBK(\'login\')">Forgot password?</button>';
  html+='</div><p id="settingsSaved" class="muted"></p>';
  $('settingsBody').innerHTML=html}
+
+function calcTax(){const a=+$('calcAmount').value||0,t=+$('calcTax').value||0;
+ const tax=a*t/100;$('calcOut').innerHTML=`Amount ${a.toFixed(2)}<br>Tax ${tax.toFixed(2)}<br><b>Total ${(a+tax).toFixed(2)}</b>`}
+function calcFx(){const a=+$('fxAmount').value||0,r=+$('fxRate').value||0;
+ $('calcOut').innerHTML=`<b>Converted: ${(a*r).toFixed(2)}</b>`}
+function calcMargin(){const c=+$('costPrice').value||0,s=+$('salePrice').value||0;
+ const profit=s-c,margin=s?profit/s*100:0,markup=c?profit/c*100:0;
+ $('calcOut').innerHTML=`Profit <b>${profit.toFixed(2)}</b><br>Margin ${margin.toFixed(1)}% · Markup ${markup.toFixed(1)}%`}
+function calcDiscount(){const a=+$('discAmount').value||0,p=+bbkSettings().couponPct||0;
+ const d=a*p/100;$('calcOut').innerHTML=`Discount ${d.toFixed(2)}<br><b>Customer pays ${(a-d).toFixed(2)}</b>`}
 function renderExpenses(){$('expenses').innerHTML=expenses.length?expenses.slice(0,15).map(e=>
  `<div class="row"><div><b>${esc(e.category)}</b><br><small class="muted">${e.date} · ${esc(e.method||'Cash')} ${esc(e.note||'')}</small></div><b class="red">${inr(e.amount_paise)}</b></div>`).join('')
  :'<p class="muted">No expenses yet.</p>'}
