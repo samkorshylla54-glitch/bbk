@@ -45,4 +45,7 @@ Exports exclude password hashes.
   should also enforce field-level permissions in the API.
 - E-invoice/e-way bill, Tally export, batch/expiry and multi-godown are not yet built.
 - SQLite is suitable for the first hosted version; move to PostgreSQL for scale.
+  Render free disk can reset on redeploy, so BBK now detects expired old logins,
+  keeps a phone-browser auto-backup, and offers restore into an empty account.
+  A permanent external PostgreSQL database is still recommended for real records.
 - NVIDIA/Kimi AI is optional and backend-only. BBK works without it.
