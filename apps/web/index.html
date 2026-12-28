@@ -82,6 +82,13 @@ input[type=color]{height:42px;padding:4px}
 .barcol{flex:1;text-align:center;font-size:10px;color:#77839b}
 .barcol i{display:block;background:linear-gradient(#e11d2e,#ff6b7a);border-radius:7px 7px 2px 2px;min-height:3px;margin:0 auto 5px;width:72%}
 .barcol b{display:block;color:#26365e;font-size:10px;margin-bottom:4px}
+.menu-card{padding:16px}.menu-card h3{font-size:17px;color:#39415a;margin-bottom:6px}
+.menurow{display:flex;align-items:center;gap:14px;width:100%;background:#fff;border:0;border-bottom:1px solid #e8eaf0;
+ padding:16px 2px;text-align:left;font-size:16px;color:#39415a}
+.menurow:last-child{border-bottom:0}.menurow .mi{font-size:24px;width:34px;text-align:center}
+.menurow .grow{flex:1}.menurow .chev{color:#0784e8;font-size:24px;font-weight:800}
+.submenu{padding:4px 0 10px 48px}.submenu button{display:block;width:100%;text-align:left;background:#f7faff;
+ border:1px solid #e0eaf8;border-radius:10px;padding:11px;margin:6px 0;font-weight:750;color:#26365e}
 @media(min-width:800px){.grid{grid-template-columns:repeat(3,1fr)}main{padding:14px}}
 </style></head><body>
 <header><button class="logo" id="shopLogo" onclick="openProfile()" aria-label="Business Profile">B</button>
@@ -236,6 +243,60 @@ input[type=color]{height:42px;padding:4px}
 </div>
 
 <div class="view" id="view-more">
+<div class="card menu-card"><h3>My Business</h3>
+<button class="menurow" onclick="toggleSubmenu('saleSub')"><span class="mi">₹</span><span class="grow">Sale</span><span class="chev">⌄</span></button>
+<div id="saleSub" class="submenu hidden">
+<button onclick="startBill('sale')">🧾 New Sale Bill</button>
+<button onclick="go('billing');$('billSearch').value='sale';renderBills()">📋 Sale Bills</button>
+<button onclick="startBill('estimate')">📝 Estimate / Quotation</button>
+<button onclick="go('parties')">💰 Credit Customers / Udhar</button></div>
+<button class="menurow" onclick="toggleSubmenu('purchaseSub')"><span class="mi">🛒</span><span class="grow">Purchase</span><span class="chev">⌄</span></button>
+<div id="purchaseSub" class="submenu hidden">
+<button onclick="startBill('purchase')">🛒 New Purchase Bill</button>
+<button onclick="go('billing');$('billSearch').value='purchase';renderBills()">📋 Purchase Bills</button>
+<button onclick="go('items')">📦 Items & Stock</button></div>
+<button class="menurow" onclick="document.getElementById('expenseCard').scrollIntoView({behavior:'smooth'})"><span class="mi">👛</span><span class="grow">Expenses</span><span class="chev">›</span></button>
+<button class="menurow" onclick="reports();document.getElementById('report').scrollIntoView({behavior:'smooth'})"><span class="mi">📋</span><span class="grow">Reports</span><span class="chev">›</span></button>
+<button class="menurow" onclick="shareBBK()"><span class="mi">🌐</span><span class="grow">BBK Network</span><span class="chev">›</span></button>
+</div>
+
+<div class="card menu-card"><h3>Cash & Bank</h3>
+<button class="menurow" onclick="openCashBank('bank')"><span class="mi">🏦</span><span class="grow">Bank Accounts</span><span class="chev">›</span></button>
+<button class="menurow" onclick="openCashBank('cash')"><span class="mi">💵</span><span class="grow">Cash In-Hand</span><span class="chev">›</span></button>
+<button class="menurow" onclick="openCashBank('cheques')"><span class="mi">🧾</span><span class="grow">Cheques</span><span class="chev">›</span></button>
+<div id="cashBankBox"></div></div>
+
+<div class="card menu-card"><h3>Important Utilities</h3>
+<button class="menurow" onclick="syncAndShare()"><span class="mi">🔄</span><span class="grow">Sync & Share</span><span class="chev">›</span></button>
+<button class="menurow" onclick="manageCompanies()"><span class="mi">⚙️</span><span class="grow">Manage Companies</span><span class="chev">›</span></button>
+<button class="menurow" onclick="toggleSubmenu('backupSub')"><span class="mi">🗄️</span><span class="grow">Backup/Restore</span><span class="chev">⌄</span></button>
+<div id="backupSub" class="submenu hidden">
+<button onclick="downloadBackup()">⬇ Download Full Backup</button>
+<button onclick="restorePhoneBackup(true)">↩ Restore Phone Auto-Backup</button>
+<button onclick="exportCsv('invoices')">⬇ Bills Excel/CSV</button>
+<button onclick="exportCsv('products')">⬇ Items Excel/CSV</button></div>
+<button class="menurow" onclick="toggleSubmenu('utilitiesSub')"><span class="mi">🧰</span><span class="grow">Utilities</span><span class="chev">⌄</span></button>
+<div id="utilitiesSub" class="submenu hidden">
+<button onclick="go('billing');scanBarcode('billing')">📷 Barcode Scanner</button>
+<button onclick="document.getElementById('invoiceStyleCard').scrollIntoView({behavior:'smooth'})">🎨 Invoice Style & Signature</button>
+<button onclick="go('parties')">📩 Credit Customer Reminder</button>
+<button onclick="installBBK()">📱 Install BBK App</button>
+<button onclick="changePin()">🔐 Change Owner Code</button></div>
+</div>
+
+<div class="card menu-card"><h3>Others</h3>
+<button class="menurow" onclick="planPricing()"><span class="mi">💎</span><span class="grow">Plan & Pricing</span><span class="chev">›</span></button>
+<button class="menurow" onclick="getDesktop()"><span class="mi">🪟</span><span class="grow">Get Desktop Billing Software</span><span class="chev">›</span></button>
+<button class="menurow" onclick="openProfile()"><span class="mi">⚙️</span><span class="grow">Settings</span><span class="chev">›</span></button>
+<button class="menurow" onclick="toggleSubmenu('helpSub')"><span class="mi">🎧</span><span class="grow">Help & Support</span><span class="chev">⌄</span></button>
+<div id="helpSub" class="submenu hidden">
+<button onclick="helpBBK('bill')">🧾 How to make bill?</button>
+<button onclick="helpBBK('pdf')">📄 How to send PDF on WhatsApp?</button>
+<button onclick="helpBBK('backup')">🗄️ How to backup/restore?</button>
+<button onclick="helpBBK('login')">🔐 Forgot password?</button></div>
+</div>
+<div class="card"><h3>App Version</h3><p class="muted">BBK 1.0</p></div>
+
 <div class="card"><h3>👤 Business Profile</h3><div id="profileSummary"></div>
 <button class="btn btn2" onclick="document.getElementById('profileSettings').scrollIntoView({behavior:'smooth'})">✏️ Add / Edit Profile</button></div>
 <div class="card" id="expenseCard"><h3>💸 Expenses</h3>
@@ -1108,6 +1169,49 @@ async function shareCreditPdf(id){try{const r=reminderQueue.find(x=>x.partyId===
  alert('Credit PDF downloaded. Open WhatsApp and attach '+file.name+' to send to '+party.name+'.');
  }catch(e){if(e.name!=='AbortError')alert(e.message)}}
 function openReminder(id){const r=reminderQueue.find(x=>x.partyId===id);if(r)window.open(r.whatsappUrl,'_blank')}
+
+function toggleSubmenu(id){$(id).classList.toggle('hidden')}
+async function shareBBK(){const text='BBK — Business Book Keeper\nBilling, stock, udhar, GST and PDF invoice app.\n'+location.origin;
+ if(navigator.share){try{await navigator.share({title:'BBK',text,url:location.origin});return}catch(e){if(e.name==='AbortError')return}}
+ window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank')}
+async function syncAndShare(){await syncPending();await show();go('more');await shareBBK()}
+function manageCompanies(){alert('Current company: '+biz.name+'\n\nTo add another company, logout and create New Account with another email/mobile. Each company data stays separate.')}
+function planPricing(){alert('BBK Plan\n\nFree: Billing, items, parties, dashboard, PDF invoice, credit reminder.\nPro plan idea: ₹299/month for advanced reports, multi-company and priority support.')}
+function getDesktop(){alert('BBK Desktop\n\nOpen this same BBK link on computer/laptop browser:\n'+location.origin+'\n\nLogin with same email/mobile and password. No separate software needed.')}
+function helpBBK(topic){const help={
+ bill:'Billing → Add Items to Sale → select item → quantity/rate → Save → Save Bill.',
+ pdf:'Billing → bill → WA PDF → WhatsApp → select customer → Send.',
+ backup:'More → Backup/Restore → Download Full Backup. Phone auto-backup also restores spare parts after login.',
+ login:'Login page → Forgot Password → OTP or Owner Recovery Code.'};
+ alert(help[topic]||'BBK Help')}
+async function openCashBank(kind){try{const d=await api('/cash-bank');const box=$('cashBankBox');
+ if(kind==='cash'){box.innerHTML=`<div class="totalbox"><div class="row"><span>Cash In</span><b class="green">${inr(d.cashInPaise)}</b></div>
+  <div class="row"><span>Cash Out + Expenses</span><b class="red">${inr(d.cashOutPaise)}</b></div>
+  <div class="row"><span>Cash In-Hand</span><b class="blue">${inr(d.cashInHandPaise)}</b></div></div>`}
+ else if(kind==='bank'){box.innerHTML=(d.bankAccounts.length?d.bankAccounts.map(a=>
+  `<div class="row"><span>🏦 ${esc(a.name)}<br><small class="muted">${esc(a.account_no||'')}</small></span><b>${inr(a.opening_balance_paise)}</b></div>`).join('')
+  :'<p class="muted">No bank account added.</p>')+
+  '<button class="btn btn2" onclick="addBankAccount()">+ Add Bank Account</button>'}
+ else{box.innerHTML=(d.cheques.length?d.cheques.map(c=>
+  `<div class="row"><div class="grow"><b>${esc(c.cheque_no)}</b> · ${esc(c.party_name||'')}<br>
+   <small class="muted">${esc(c.due_date||'')} · ${esc(c.status)}</small></div><b>${inr(c.amount_paise)}</b>
+   <button class="smallbtn" onclick="chequeStatus(${c.id},'cleared')">Cleared</button>
+   <button class="smallbtn redb" onclick="chequeStatus(${c.id},'bounced')">Bounced</button></div>`).join('')
+  :'<p class="muted">No cheques added.</p>')+
+  '<button class="btn btn2" onclick="addCheque()">+ Add Cheque</button>'}
+ box.scrollIntoView({behavior:'smooth'})}catch(e){alert(e.message)}}
+async function addBankAccount(){const name=prompt('Bank name');if(!name)return;
+ const account_no=prompt('Account number (optional)')||'';
+ const opening=prompt('Opening balance ₹','0')||'0';
+ try{await api('/bank-accounts','POST',{name,account_no,opening_balance_paise:paise(opening)});
+  openCashBank('bank')}catch(e){alert(e.message)}}
+async function addCheque(){const party_name=prompt('Customer / party name')||'';
+ const cheque_no=prompt('Cheque number');if(!cheque_no)return;
+ const amount=prompt('Cheque amount ₹');if(!amount)return;
+ const due_date=prompt('Cheque date YYYY-MM-DD',new Date().toISOString().slice(0,10))||'';
+ try{await api('/cheques','POST',{party_name,cheque_no,amount_paise:paise(amount),due_date});
+  openCashBank('cheques')}catch(e){alert(e.message)}}
+async function chequeStatus(id,status){try{await api('/cheques/'+id,'PUT',{status});openCashBank('cheques')}catch(e){alert(e.message)}}
 function renderExpenses(){$('expenses').innerHTML=expenses.length?expenses.slice(0,15).map(e=>
  `<div class="row"><div><b>${esc(e.category)}</b><br><small class="muted">${e.date} · ${esc(e.method||'Cash')} ${esc(e.note||'')}</small></div><b class="red">${inr(e.amount_paise)}</b></div>`).join('')
  :'<p class="muted">No expenses yet.</p>'}
