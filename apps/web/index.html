@@ -25,7 +25,7 @@ main{max-width:820px;margin:auto;padding:9px}
 .quick span{display:block;font-size:20px;margin-bottom:3px}
 h3{margin:1px 0 10px;font-size:15px}h4{margin:12px 0 6px}
 input,select,textarea{width:100%;padding:10px;border:1px solid #d7e1ef;border-radius:10px;margin:4px 0;font-size:14px;background:#fbfdff;color:#17264a}
-textarea{min-height:58px}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+textarea{min-height:58px}.grid2,.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .btn{width:100%;padding:11px;border:0;border-radius:11px;background:#e11d2e;color:#fff;font-weight:850;font-size:14px;margin-top:6px}
 .btn2{background:#1450b4}.btn3{background:#0a8a4b}.ghost{background:#fff;color:#1450b4;border:1px solid #cfe0ff}
 .smallbtn{border:1px solid #cfe0ff;background:#eef4ff;color:#1450b4;border-radius:16px;padding:5px 9px;font-weight:800;font-size:11px;margin:2px}
@@ -83,7 +83,7 @@ input[type=color]{height:42px;padding:4px}
 <input id="biz" placeholder="Business name"><input id="name" placeholder="Your name">
 <input id="regPhone" placeholder="Mobile number (for login / OTP reset)"></div>
 <input id="email" placeholder="Email or mobile number">
-<input id="pass" type="password" placeholder="Password">
+<input id="pass" type="password" placeholder="Password" onkeydown="if(event.key==='Enter')login()">
 <button id="createBtn" class="btn hidden" onclick="register()">Create Account</button>
 <button id="loginBtn" class="btn btn2" onclick="login()">🔐 Login</button>
 <label class="muted"><input id="showPass" type="checkbox" style="width:auto" onchange="$('pass').type=this.checked?'text':'password'"> Show password</label>
@@ -266,7 +266,7 @@ const paise=v=>Math.round((+v||0)*100);
 async function api(path,method='GET',body){
  let r;try{r=await fetch(path,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:body?JSON.stringify(body):undefined})}
  catch(e){const x=new Error('No internet / server sleeping. Try again.');x.network=true;throw x}
- const d=await r.json().catch(()=>({}));if(!r.ok){const x=new Error(d.error||'Error');x.status=r.status;
+ const d=await r.json().catch(()=>({}));if(!r.ok){const x=new Error(d.error||'Error');x.status=r.status;x.code=d.code;
   if(r.status===401&&!path.startsWith('/auth/')){token='';localStorage.removeItem('bbk-token');
    document.getElementById('auth')?.classList.remove('hidden');
    document.getElementById('app')?.classList.add('hidden');
@@ -295,9 +295,16 @@ function setAuthMode(mode){const reg=mode==='register';
  $('email').placeholder=reg?'Email address':'Email or mobile number';
  $('msg').textContent=''}
 async function register(){try{const d=await api('/auth/register','POST',{businessName:$('biz').value,name:$('name').value,email:$('email').value,phone:$('regPhone').value,password:$('pass').value});
- token=d.token;localStorage.setItem('bbk-token',token);await show()}catch(e){$('msg').textContent=e.message}}
-async function login(){try{const d=await api('/auth/login','POST',{identifier:$('email').value.trim()||$('regPhone').value.trim(),password:$('pass').value});localStorage.setItem('bbk-login-id',$('email').value.trim()||$('regPhone').value.trim());
- token=d.token;localStorage.setItem('bbk-token',token);await show()}catch(e){$('msg').textContent=e.message}}
+ token=d.token;localStorage.setItem('bbk-token',token);await show()}catch(e){$('msg').style.color='#c40f24';$('msg').textContent=e.message;if(e.code==='ACCOUNT_EXISTS')setAuthMode('login')}}
+async function login(){const id=$('email').value.trim()||$('regPhone').value.trim();
+ const pass=$('pass').value;const btn=$('loginBtn');
+ if(!id||!pass){$('msg').style.color='#c40f24';$('msg').textContent='Enter email/mobile and password';return}
+ btn.disabled=true;btn.textContent='Logging in...';$('msg').textContent='';
+ try{const d=await api('/auth/login','POST',{identifier:id,password:pass});
+  localStorage.setItem('bbk-login-id',id);token=d.token;localStorage.setItem('bbk-token',token);
+  $('msg').style.color='#087a43';$('msg').textContent='Login successful ✅';await show()}
+ catch(e){$('msg').style.color='#c40f24';$('msg').textContent=e.message}
+ finally{btn.disabled=false;btn.textContent='🔐 Login'}}
 
 async function toggleForgot(){$('forgotBox').classList.toggle('hidden');
  if(!$('forgotId').value)$('forgotId').value=$('email').value||$('regPhone').value||'';
