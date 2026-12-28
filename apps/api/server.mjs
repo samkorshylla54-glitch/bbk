@@ -131,6 +131,22 @@ http.createServer(async (req, res) => {
       res.writeHead(200,{'Content-Type':'text/html'});
       return res.end(fs.readFileSync(new URL('../web/index.html', import.meta.url),'utf8'));
     }
+
+    if (req.url === '/manifest.webmanifest') {
+      res.writeHead(200,{'Content-Type':'application/manifest+json'});
+      return res.end(JSON.stringify({name:'BBK — Business Book Keeper',short_name:'BBK',
+        start_url:'/',scope:'/',display:'standalone',orientation:'portrait',
+        background_color:'#e9f1fd',theme_color:'#1450b4',
+        icons:[{src:'/icon.svg',sizes:'any',type:'image/svg+xml',purpose:'any maskable'}]}));
+    }
+    if (req.url === '/icon.svg') {
+      res.writeHead(200,{'Content-Type':'image/svg+xml','Cache-Control':'public,max-age=86400'});
+      return res.end(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#c40f24"/><text x="256" y="325" text-anchor="middle" font-family="Arial,sans-serif" font-size="190" font-weight="900" fill="#fff">BBK</text></svg>`);
+    }
+    if (req.url === '/sw.js') {
+      res.writeHead(200,{'Content-Type':'application/javascript','Cache-Control':'no-cache'});
+      return res.end(`self.addEventListener('install',e=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(clients.claim()));self.addEventListener('fetch',e=>{});`);
+    }
     if (req.url === '/health') return send(res, 200, {ok:true, app:'BBK'});
     if (req.url === '/auth/register' && req.method === 'POST') {
       const b = await body(req);
