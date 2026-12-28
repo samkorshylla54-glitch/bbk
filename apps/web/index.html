@@ -107,6 +107,7 @@ input[type=color]{height:42px;padding:4px}
 .sig-actions{display:flex;justify-content:center;gap:12px;margin:14px 0}
 .sig-actions button{border:0;border-radius:24px;padding:12px 22px;background:#eaf4ff;color:#0784e8;font-weight:850}
 .sig-actions button:disabled{background:#ececf3;color:#9aa3b8}
+body.darkbbk{background:#101827;color:#eef3ff}body.darkbbk .card{background:#1a2438;color:#eef3ff}
 @media(min-width:800px){.grid{grid-template-columns:repeat(3,1fr)}main{padding:14px}}
 </style></head><body>
 <header><button class="logo" id="shopLogo" onclick="openProfile()" aria-label="Business Profile">B</button>
@@ -314,7 +315,7 @@ input[type=color]{height:42px;padding:4px}
 <div class="card menu-card"><h3>Others</h3>
 <button class="menurow" onclick="planPricing()"><span class="mi">💎</span><span class="grow">Plan & Pricing</span><span class="chev">›</span></button>
 <button class="menurow" onclick="getDesktop()"><span class="mi">🪟</span><span class="grow">Get Desktop Billing Software</span><span class="chev">›</span></button>
-<button class="menurow" onclick="openProfile()"><span class="mi">⚙️</span><span class="grow">Settings</span><span class="chev">›</span></button>
+<button class="menurow" onclick="openSettings()"><span class="mi">⚙️</span><span class="grow">Settings</span><span class="chev">›</span></button>
 <button class="menurow" onclick="toggleSubmenu('helpSub')"><span class="mi">🎧</span><span class="grow">Help & Support</span><span class="chev">⌄</span></button>
 <div id="helpSub" class="submenu hidden">
 <button onclick="helpBBK('bill')">🧾 How to make bill?</button>
@@ -505,6 +506,11 @@ input[type=color]{height:42px;padding:4px}
 <div id="expenseModal" class="profile-modal hidden">
 <div class="profile-head"><button onclick="closeExpenses()" aria-label="Back">‹</button><span>Expenses</span></div>
 <div class="profile-body" id="expenseModalBody"></div></div>
+
+
+<div id="settingsModal" class="profile-modal hidden" style="background:#e9f1fd">
+<div class="profile-head"><button onclick="closeSettings()" aria-label="Back">‹</button><span id="settingsTitle">Settings</span></div>
+<div class="profile-body" id="settingsBody"></div></div>
 
 <nav id="bottomNav" class="hidden">
 <button data-nav="home" class="on" onclick="go('home')"><span>🏠</span>Home</button>
@@ -1443,6 +1449,108 @@ async function printBusinessCard(){await generateBusinessCard();
 
 function openExpenses(){$('expenseModal').classList.remove('hidden');renderExpenses()}
 function closeExpenses(){$('expenseModal').classList.add('hidden')}
+
+function bbkSettings(){try{return JSON.parse(localStorage.getItem('bbk-settings')||'{}')}catch(e){return{}}}
+function saveBbkSetting(key,value){const s=bbkSettings();s[key]=value;
+ localStorage.setItem('bbk-settings',JSON.stringify(s));applyBbkSettings();
+ const el=$('settingsSaved');if(el)el.textContent='Saved ✅'}
+function applyBbkSettings(){const s=bbkSettings();
+ document.body.style.fontSize=s.compact?'13px':'';
+ document.body.classList.toggle('darkbbk',!!s.dark);
+ if($('isGst')&&s.defaultGst!==undefined)$('isGst').checked=!!s.defaultGst}
+function settingToggle(key,label,help){const s=bbkSettings();
+ return `<div class="row"><div class="grow"><b>${label}</b><br><small class="muted">${help||''}</small></div>
+ <input type="checkbox" style="width:28px;height:28px" ${s[key]?'checked':''}
+ onchange="saveBbkSetting('${key}',this.checked)"></div>`}
+function settingSelect(key,label,options){const s=bbkSettings();
+ return `<div class="field"><label>${label}</label><select onchange="saveBbkSetting('${key}',this.value)">
+ ${options.map(o=>`<option ${String(s[key]||options[0])===o?'selected':''}>${o}</option>`).join('')}</select></div>`}
+function settingInput(key,label,placeholder){const s=bbkSettings();
+ return `<div class="field"><label>${label}</label><input value="${esc(s[key]||'')}" placeholder="${placeholder||''}"
+ onchange="saveBbkSetting('${key}',this.value)"></div>`}
+function openSettings(){$('settingsModal').classList.remove('hidden');showSettingsHome()}
+function closeSettings(){$('settingsModal').classList.add('hidden')}
+function showSettingsHome(){$('settingsTitle').textContent='Settings';
+ const rows=[
+  ['⚙️','General','general'],['₹','Transaction','transaction'],
+  ['🖨️','Invoice Print','invoice'],['%','Taxes & GST','gst'],
+  ['💬','Transaction Message','message'],['🔔','Reminders','reminders'],
+  ['👥','Party','party'],['📦','Item','item'],
+  ['🪙','Multi-Currency 👑','currency'],
+  ['🔐','Owner Privacy & Security','security'],
+  ['🤖','BBK AI Assistant','ai'],['💳','Business Card','card'],
+  ['☁️','Backup & Sync','backup'],['🎨','Theme & Language','theme'],
+  ['📱','Install App & Help','help']];
+ $('settingsBody').innerHTML='<div class="card menu-card" style="padding:0;overflow:hidden">'+
+  rows.map(r=>`<button class="menurow" onclick="showSetting('${r[2]}')">
+   <span class="mi">${r[0]}</span><span class="grow">${r[1]}</span><span class="chev">›</span></button>`).join('')+
+  '</div><p id="settingsSaved" class="muted"></p>'}
+function showSetting(kind){const titles={general:'General',transaction:'Transaction',
+ invoice:'Invoice Print',gst:'Taxes & GST',message:'Transaction Message',reminders:'Reminders',
+ party:'Party',item:'Item',currency:'Multi-Currency',security:'Owner Privacy & Security',
+ ai:'BBK AI Assistant',card:'Business Card',backup:'Backup & Sync',theme:'Theme & Language',
+ help:'Install App & Help'};
+ $('settingsTitle').textContent=titles[kind]||'Settings';
+ let html='<button class="btn ghost" onclick="showSettingsHome()">‹ All Settings</button><div class="card">';
+ if(kind==='general')html+=settingToggle('compact','Compact small UI','Small Vyapar-style screen')+
+  settingToggle('dark','Dark mode','Easy on eyes at night')+
+  settingSelect('language','Language',['English','Hindi','Hinglish'])+
+  '<button class="btn btn2" onclick="closeSettings();openProfile()">Business Profile</button>';
+ else if(kind==='transaction')html+=
+  settingToggle('defaultGst','GST bill by default','New sale GST on')+
+  settingSelect('defaultPayment','Default payment',['Cash','UPI','Bank','Card','Udhar'])+
+  settingInput('invoicePrefix','Bill prefix','INV-')+
+  '<p class="muted">Half Paid, Full Paid and Full Udhar buttons are in Billing.</p>'+
+  '<button class="btn" onclick="closeSettings();startBill(\'sale\')">New Sale Bill</button>';
+ else if(kind==='invoice')html+=
+  '<p class="muted">Invoice theme, paper, logo, terms, UPI and Authorized Signature.</p>'+
+  '<button class="btn" onclick="closeSettings();openProfile();profileTab(\'business\');setTimeout(()=>document.getElementById(\'invoiceStyleCard\').scrollIntoView({behavior:\'smooth\'}),150)">Open Invoice Print Settings</button>';
+ else if(kind==='gst')html+=settingToggle('defaultGst','GST bill by default','CGST + SGST inside state, IGST outside')+
+  settingInput('gstin','GSTIN','15-digit GSTIN')+
+  '<button class="btn btn2" onclick="closeSettings();go(\'more\');reports()">GST Report</button>';
+ else if(kind==='message')html+=
+  settingInput('billMessage','WhatsApp bill message','Thank you for your business')+
+  settingToggle('sendPdf','Send PDF on WhatsApp','Real PDF invoice file')+
+  '<p class="muted">Use WA PDF button on any bill.</p>';
+ else if(kind==='reminders')html+=
+  settingToggle('reminderOn','Credit reminder ON','Prepare daily udhar reminders')+
+  settingSelect('reminderDays','Remind every',['1 day','3 days','7 days','15 days','30 days'])+
+  '<button class="btn" onclick="closeSettings();go(\'parties\')">Open Credit Reminders</button>';
+ else if(kind==='party')html+=
+  settingToggle('partyPhoneRequired','Customer phone important','For WhatsApp udhar reminder')+
+  '<button class="btn" onclick="closeSettings();go(\'parties\')">Customers & Suppliers</button>';
+ else if(kind==='item')html+=
+  settingInput('lowStock','Low stock alert below','5')+
+  settingToggle('barcode','Barcode scanning','Phone camera scan')+
+  '<button class="btn" onclick="closeSettings();go(\'items\')">Items & Stock</button>';
+ else if(kind==='currency')html+=
+  settingSelect('currency','Currency',['INR ₹','USD $','EUR €','GBP £','AED د.إ'])+
+  settingInput('currencyRate','Conversion rate','1')+
+  '<p class="muted">👑 Multi-currency display setting saved. Main books stay in INR for GST.</p>';
+ else if(kind==='security')html+=
+  '<p class="muted">Staff cannot see purchase price, margin and profit. Owner code unlocks.</p>'+
+  '<button class="btn" onclick="changePin()">Change Owner Code</button>'+
+  '<button class="btn btn2" onclick="generateRecoveryCode()">Generate Recovery Code</button>';
+ else if(kind==='ai')html+=
+  settingToggle('aiAlerts','AI alerts','Low stock, udhar, expenses')+
+  '<p class="muted">Tell AI: “Raju gave half”, “Raju paid 500”, “udhar due”, “low stock”.</p>'+
+  '<button class="btn" onclick="closeSettings();go(\'home\');askBBKAI(\'what does my shop need\')">Ask BBK AI</button>';
+ else if(kind==='card')html+=
+  '<p class="muted">Generate own design, download, WhatsApp share and print.</p>'+
+  '<button class="btn" onclick="closeSettings();openBusinessCard()">Create Business Card</button>';
+ else if(kind==='backup')html+=
+  '<button class="btn" onclick="downloadBackup()">Download Full Backup</button>'+
+  '<button class="btn btn2" onclick="restorePhoneBackup(true)">Restore Phone Auto-Backup</button>'+
+  '<button class="btn ghost" onclick="syncAndShare()">Sync & Share BBK</button>';
+ else if(kind==='theme')html+=settingToggle('dark','Dark mode','')+
+  settingToggle('compact','Compact small UI','')+
+  settingSelect('language','Language',['English','Hindi','Hinglish']);
+ else html+='<button class="btn" onclick="installBBK()">Install BBK App</button>'+
+  '<button class="btn btn2" onclick="helpBBK(\'bill\')">How to make bill?</button>'+
+  '<button class="btn btn2" onclick="helpBBK(\'pdf\')">How to send PDF?</button>'+
+  '<button class="btn btn2" onclick="helpBBK(\'login\')">Forgot password?</button>';
+ html+='</div><p id="settingsSaved" class="muted"></p>';
+ $('settingsBody').innerHTML=html}
 function renderExpenses(){$('expenses').innerHTML=expenses.length?expenses.slice(0,15).map(e=>
  `<div class="row"><div><b>${esc(e.category)}</b><br><small class="muted">${e.date} · ${esc(e.method||'Cash')} ${esc(e.note||'')}</small></div><b class="red">${inr(e.amount_paise)}</b></div>`).join('')
  :'<p class="muted">No expenses yet.</p>'}
@@ -1594,7 +1702,7 @@ async function saveSettings(){
  if(target&&settings){settings.classList.add('hidden');target.appendChild(settings)}
  if(target&&invoice)target.appendChild(invoice);
  const expense=$('expenseCard');if(expense)$('expenseModalBody').appendChild(expense)})();
-applyMode();if(localStorage.getItem('bbk-login-id'))$('email').value=localStorage.getItem('bbk-login-id');
+applyMode();applyBbkSettings();if(localStorage.getItem('bbk-login-id'))$('email').value=localStorage.getItem('bbk-login-id');
 if(token)show().catch(e=>{if(e.status===401){token='';localStorage.removeItem('bbk-token')}
  else $('msg').textContent=e.message});
 </script></body></html>
