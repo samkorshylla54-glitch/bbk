@@ -1,7 +1,7 @@
 -- BBK schema v1. Money = integer paise. Dates = ISO text.
 PRAGMA foreign_keys=ON;
 CREATE TABLE businesses(id INTEGER PRIMARY KEY, name TEXT NOT NULL, address TEXT, phone TEXT,
- email TEXT, gstin TEXT, state_code TEXT DEFAULT '17', upi_id TEXT,
+ email TEXT, gstin TEXT, state_code TEXT DEFAULT '17', upi_id TEXT, city TEXT, district TEXT, pin_code TEXT, landmark TEXT,
  allow_negative_stock INTEGER DEFAULT 0, allow_credit_sale INTEGER DEFAULT 1,
  invoice_prefix TEXT DEFAULT 'INV-', invoice_next INTEGER DEFAULT 1, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE users(id INTEGER PRIMARY KEY, business_id INTEGER NOT NULL REFERENCES businesses(id),
