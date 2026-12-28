@@ -132,6 +132,7 @@ input[type=color]{height:42px;padding:4px}.stylepreview{border:1px solid #dfe8f5
 <div class="two"><button class="btn btn2" onclick="exportCsv('invoices')">⬇ Bills CSV</button>
 <button class="btn btn2" onclick="exportCsv('products')">⬇ Items CSV</button></div>
 <button class="btn btn3" onclick="downloadBackup()">⬇ Full Backup</button>
+<button class="btn ghost" onclick="restorePhoneBackup(true)">↩ Restore Phone Auto-Backup</button>
 <pre id="report"></pre></div>
 
 <div class="card"><h3>🏪 Business Settings</h3>
@@ -192,7 +193,13 @@ const paise=v=>Math.round((+v||0)*100);
 async function api(path,method='GET',body){
  let r;try{r=await fetch(path,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:body?JSON.stringify(body):undefined})}
  catch(e){const x=new Error('No internet / server sleeping. Try again.');x.network=true;throw x}
- const d=await r.json().catch(()=>({}));if(!r.ok){const x=new Error(d.error||'Error');x.status=r.status;throw x}return d}
+ const d=await r.json().catch(()=>({}));if(!r.ok){const x=new Error(d.error||'Error');x.status=r.status;
+  if(r.status===401&&!path.startsWith('/auth/')){token='';localStorage.removeItem('bbk-token');
+   document.getElementById('auth')?.classList.remove('hidden');
+   document.getElementById('app')?.classList.add('hidden');
+   document.getElementById('bottomNav')?.classList.add('hidden');
+   const m=document.getElementById('msg');if(m)m.textContent=x.message+' Your phone auto-backup will be offered after register/login.'}
+  throw x}return d}
 function go(v){document.querySelectorAll('.view').forEach(x=>x.classList.remove('on'));$('view-'+v).classList.add('on');
  document.querySelectorAll('[data-nav]').forEach(x=>x.classList.toggle('on',x.dataset.nav===v));window.scrollTo({top:0,behavior:'smooth'})}
 function applyMode(){const b=$('modeBtn');b.textContent=owner?'👑 Owner':'🔒 Staff';b.classList.toggle('owner',owner)}
@@ -213,7 +220,28 @@ async function show(){
  [biz,dash,products,invoices,parties,expenses]=await Promise.all([
   api('/business'),api('/dashboard'),api('/products'),api('/invoices'),api('/parties'),api('/expenses')]);
  $('auth').classList.add('hidden');$('app').classList.remove('hidden');$('bottomNav').classList.remove('hidden');
- $('shop').textContent=biz.name||'BBK';fillSettings();applyMode();renderAll();renderPending()}
+ $('shop').textContent=biz.name||'BBK';fillSettings();applyMode();renderAll();renderPending();
+ const restored=await maybeRestorePhoneBackup();if(restored)return;
+ savePhoneSnapshot()}
+
+function phoneSnapshot(){try{return JSON.parse(localStorage.getItem('bbk-phone-backup')||'null')}catch(e){return null}}
+function snapshotHasData(x){return!!x&&['products','invoices','parties','expenses'].some(k=>Array.isArray(x[k])&&x[k].length)}
+async function savePhoneSnapshot(){try{
+ if(!products.length&&!invoices.length&&!parties.length&&!expenses.length&&snapshotHasData(phoneSnapshot()))return;
+ const backup=await api('/backup');localStorage.setItem('bbk-phone-backup',JSON.stringify(backup))}catch(e){}}
+async function maybeRestorePhoneBackup(){
+ if(window.__bbkRestoreAsked||products.length||invoices.length)return false;
+ const snap=phoneSnapshot();if(!snapshotHasData(snap))return false;
+ window.__bbkRestoreAsked=true;
+ const count=(snap.products?.length||0)+' items, '+(snap.invoices?.length||0)+' bills';
+ if(!confirm('Phone auto-backup found ('+count+'). Restore it into this empty account?'))return false;
+ try{await api('/restore','POST',snap);alert('Backup restored ✅');await show();return true}
+ catch(e){alert(e.message);return false}}
+async function restorePhoneBackup(manual){const snap=phoneSnapshot();
+ if(!snapshotHasData(snap))return alert('No phone auto-backup found on this browser yet.');
+ if(products.length||invoices.length)return alert('Restore works only in an empty account, so current data is not overwritten.');
+ if(manual&&!confirm('Restore phone auto-backup now?'))return;
+ try{await api('/restore','POST',snap);alert('Backup restored ✅');await show()}catch(e){alert(e.message)}}
 function renderAll(){renderDash();renderInsights();renderItemPicker();renderCart();renderBills();renderProducts();renderParties();renderExpenses();fillPartySelect()}
 function renderDash(){
  const cards=[["You'll Get",inr(dash.receivablesPaise),'green'],["You'll Give",inr(dash.payablesPaise),'red'],
