@@ -540,6 +540,7 @@ body.darkbbk{background:#101827;color:#eef3ff}body.darkbbk .card{background:#1a2
 
 <script>
 let token=localStorage.getItem('bbk-token')||'';
+function saveToken(t){token=t;localStorage.setItem('bbk-token',t);document.cookie='bbk-token='+encodeURIComponent(t)+';max-age=31536000;path=/;SameSite=Lax'}
 let biz=null,dash=null,products=[],invoices=[],parties=[],expenses=[],cart=new Map(),editingId=null,lastInvoice=null,editingInvoiceId=null,signatureImage='',signatureWidth=600,signatureHeight=200,selectedSaleItem=null,signatureDirty=false;
 let owner=sessionStorage.getItem('bbk-owner')==='1';
 const $=id=>document.getElementById(id);
@@ -620,7 +621,7 @@ async function importLoginBackup(input){const file=input.files?.[0];if(!file)ret
  try{const backup=JSON.parse(await file.text());
   localStorage.setItem('bbk-phone-backup',JSON.stringify(backup));
   const r=await api('/auth/login-restore','POST',{identifier,password,backup});
-  localStorage.setItem('bbk-token',r.token);token=r.token;
+  saveToken(r.token);
   alert('Account imported ✅ Your items will restore now.');
   await show()}
  catch(e){alert('Import failed: '+e.message)}}
