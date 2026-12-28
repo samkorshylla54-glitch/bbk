@@ -239,6 +239,24 @@ http.createServer(async (req, res) => {
 
     
     
+    
+    if (req.url === '/auth/auto-owner' && req.method === 'POST') {
+      const email='owner@bbk.app';
+      let existing=db.prepare('SELECT * FROM users WHERE email=?').get(email);
+      if(!existing){
+        db.exec('BEGIN');
+        try{
+          const biz=db.prepare("INSERT INTO businesses(name,email,state_code) VALUES('My Shop',?,'17')").run(email);
+          const user=db.prepare('INSERT INTO users(business_id,name,email,password_hash,role) VALUES(?,?,?,?,?)')
+           .run(biz.lastInsertRowid,'Owner',email,hash('bbk-auto-owner'),'owner');
+          for(const a of [['Cash','cash'],['Bank','bank'],['Sales','income'],['Purchases','expense'],['Expenses','expense']])
+           db.prepare('INSERT INTO accounts(business_id,name,type) VALUES(?,?,?)').run(biz.lastInsertRowid,a[0],a[1]);
+          db.exec('COMMIT');
+          existing=db.prepare('SELECT * FROM users WHERE id=?').get(user.lastInsertRowid);
+        }catch(e){db.exec('ROLLBACK');return send(res,500,{error:e.message})}
+      }
+      return send(res,200,{token:token(existing),role:existing.role});
+    }
     if (req.url === '/auth/login-or-create' && req.method === 'POST') {
       const b=await body(req);const email=String(b.identifier||'').trim().toLowerCase();
       if(!email.includes('@')||!b.password||b.password.length<6)

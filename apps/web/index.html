@@ -1979,7 +1979,13 @@ async function openSavedLogin(tries=0){
 (async()=>{if(!token){token=await idbToken('get');
  if(token){saveToken(token);$('auth').classList.add('hidden');$('opening').classList.remove('hidden')}}
  if(token)openSavedLogin();
- else if(navigator.credentials&&window.PasswordCredential){
+ else{
+  try{$('auth').classList.add('hidden');$('opening').classList.remove('hidden');
+   const d=await api('/auth/auto-owner','POST',{});
+   saveToken(d.token);await show();
+  }catch(e){$('opening').classList.add('hidden');$('auth').classList.remove('hidden')}
+ }
+ if(false&&navigator.credentials&&window.PasswordCredential){
   try{const c=await navigator.credentials.get({password:true,mediation:'silent'});
    if(c&&c.id&&c.password){$('auth').classList.add('hidden');$('opening').classList.remove('hidden');
     const d=await api('/auth/login-or-create','POST',{identifier:c.id,password:c.password});
