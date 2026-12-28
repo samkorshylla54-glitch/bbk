@@ -316,7 +316,18 @@ async function login(){const id=$('email').value.trim()||$('regPhone').value.tri
  try{const d=await api('/auth/login','POST',{identifier:id,password:pass});
   localStorage.setItem('bbk-login-id',id);token=d.token;localStorage.setItem('bbk-token',token);
   $('msg').style.color='#087a43';$('msg').textContent='Login successful ✅';await show()}
- catch(e){$('msg').style.color='#c40f24';$('msg').textContent=e.message}
+ catch(e){
+  if(e.code==='ACCOUNT_NOT_FOUND'){
+   const snap=phoneSnapshot();
+   if(snap&&(snap.account||snap.business)){
+    try{btn.textContent='Restoring account...';
+     const d=await api('/auth/login-restore','POST',{identifier:id,password:pass,backup:snap});
+     localStorage.setItem('bbk-login-id',id);token=d.token;localStorage.setItem('bbk-token',token);
+     $('msg').style.color='#087a43';$('msg').textContent='Account restored. Login successful ✅';
+     await show();return}catch(e2){e=e2}
+   }
+  }
+  $('msg').style.color='#c40f24';$('msg').textContent=e.message}
  finally{btn.disabled=false;btn.textContent='🔐 Login'}}
 
 async function toggleForgot(){$('forgotBox').classList.toggle('hidden');
