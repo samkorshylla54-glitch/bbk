@@ -147,12 +147,30 @@ http.createServer(async (req, res) => {
       <p>We do not sell your business data. Keep your password, owner code and backup file private.</p>
       <p>For account/data help, contact the BBK owner/support email shown in the app profile.</p></body>`);
     }
-    if (req.url === '/android') {
+    if (req.url === '/android' || req.url === '/download') {
       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
       return res.end(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
-      <title>Install BBK Android</title><body style="font-family:system-ui;padding:20px;line-height:1.5">
-      <h1>Install BBK on Android</h1><p>Open this site in Chrome, tap menu ⋮, then Install app or Add to Home screen.</p>
-      <p><a href="/">Open BBK</a></p></body>`);
+      <link rel="manifest" href="/manifest.webmanifest"><title>Download BBK Android App</title>
+      <body style="font-family:system-ui;padding:24px;line-height:1.5;background:#e9f1fd;text-align:center">
+      <div style="background:#e11d2e;color:#fff;width:92px;height:92px;border-radius:24px;
+      display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900;margin:20px auto">BBK</div>
+      <h1>Download BBK Android App</h1>
+      <p>GST billing, stock, udhar, AI scan invoice and owner profit lock.</p>
+      <button id="dl" style="background:#e11d2e;color:#fff;border:0;padding:16px 24px;
+      border-radius:14px;font-size:18px;font-weight:900;width:100%">⬇ Download / Install BBK</button>
+      <p id="msg">Tap download. If Chrome does not show install, tap menu ⋮ → Install app.</p>
+      <p><a href="/">Open BBK Website</a></p>
+      <script>
+      let deferred=null;
+      addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e});
+      if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js');
+      document.getElementById('dl').onclick=async()=>{
+        if(deferred){deferred.prompt();await deferred.userChoice;return}
+        document.getElementById('msg').textContent=
+        'Chrome menu ⋮ tap karo → Install app / Add to Home screen → Install. BBK icon home screen par aa jayega.';
+        location.href='/';
+      };
+      </script></body>`);
     }
     if (req.url === '/manifest.webmanifest') {
       res.writeHead(200,{'Content-Type':'application/manifest+json'});
