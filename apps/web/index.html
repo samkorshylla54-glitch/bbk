@@ -87,6 +87,9 @@ input[type=color]{height:42px;padding:4px}
 <input id="name" placeholder="Owner name *">
 <input id="regPhone" inputmode="tel" placeholder="Business phone / WhatsApp *">
 <textarea id="regAddress" placeholder="Business address *"></textarea>
+<div class="two"><input id="regCity" placeholder="City / Town"><input id="regDistrict" placeholder="District *"></div>
+<div class="two"><input id="regPin" inputmode="numeric" maxlength="6" placeholder="PIN code *">
+<input id="regLandmark" placeholder="Landmark (optional)"></div>
 <div class="two"><input id="regGstin" placeholder="GSTIN (if GST registered)" style="text-transform:uppercase">
 <input id="regUpi" placeholder="UPI ID (for payment)"></div>
 <div class="two"><select id="regState">
@@ -95,7 +98,7 @@ input[type=color]{height:42px;padding:4px}
 <option value="29">Karnataka (29)</option><option value="33">Tamil Nadu (33)</option>
 <option value="19">West Bengal (19)</option><option value="09">Uttar Pradesh (09)</option>
 <option value="24">Gujarat (24)</option><option value="08">Rajasthan (08)</option>
-</select><input id="regPin" inputmode="numeric" placeholder="PIN code"></div>
+</select><input value="India" readonly aria-label="Country"></div>
 </div>
 <input id="email" placeholder="Email or mobile number">
 <input id="pass" type="password" placeholder="Password" onkeydown="if(event.key==='Enter')login()">
@@ -216,7 +219,10 @@ input[type=color]{height:42px;padding:4px}
 
 <div class="card" id="profileSettings"><h3>🏪 Add Business Profile</h3><p class="muted">Business name, phone, address, GSTIN and UPI ID print on invoice PDF.</p>
 <input id="setName" placeholder="Business name"><input id="setPhone" placeholder="Phone / WhatsApp">
-<input id="setAddress" placeholder="Address"><div class="two"><input id="setGstin" placeholder="GSTIN"><input id="setUpi" placeholder="UPI ID"></div>
+<input id="setAddress" placeholder="Address *">
+<div class="two"><input id="setCity" placeholder="City / Town"><input id="setDistrict" placeholder="District *"></div>
+<div class="two"><input id="setPin" inputmode="numeric" maxlength="6" placeholder="PIN code *">
+<input id="setLandmark" placeholder="Landmark (optional)"></div><div class="two"><input id="setGstin" placeholder="GSTIN"><input id="setUpi" placeholder="UPI ID"></div>
 <div class="two"><input id="setState" placeholder="State code (Meghalaya 17)"><input id="setPrefix" placeholder="Bill prefix (INV-)"></div>
 <label class="muted"><input id="setCredit" type="checkbox" style="width:auto"> Allow udhar / credit sale</label><br>
 <label class="muted"><input id="setNegative" type="checkbox" style="width:auto"> Allow billing without stock</label>
@@ -311,7 +317,7 @@ function setAuthMode(mode){const reg=mode==='register';
  $('registerTab').className='btn '+(reg?'btn2':'ghost');
  $('email').placeholder=reg?'Email address':'Email or mobile number';
  $('msg').textContent=''}
-async function register(){try{const d=await api('/auth/register','POST',{businessName:$('biz').value,name:$('name').value,email:$('email').value,phone:$('regPhone').value,address:$('regAddress').value+($('regPin').value?' - '+$('regPin').value:''),gstin:$('regGstin').value,upi_id:$('regUpi').value,stateCode:$('regState').value,password:$('pass').value});
+async function register(){try{const d=await api('/auth/register','POST',{businessName:$('biz').value,name:$('name').value,email:$('email').value,phone:$('regPhone').value,address:$('regAddress').value,city:$('regCity').value,district:$('regDistrict').value,pin_code:$('regPin').value,landmark:$('regLandmark').value,gstin:$('regGstin').value,upi_id:$('regUpi').value,stateCode:$('regState').value,password:$('pass').value});
  token=d.token;localStorage.setItem('bbk-token',token);await show()}catch(e){$('msg').style.color='#c40f24';$('msg').textContent=e.message;if(e.code==='ACCOUNT_EXISTS')setAuthMode('login')}}
 async function login(){const id=$('email').value.trim()||$('regPhone').value.trim();
  const pass=$('pass').value;const btn=$('loginBtn');
@@ -394,6 +400,7 @@ async function restorePhoneBackup(manual){const snap=phoneSnapshot();
 
 function renderProfileBox(){if(!biz)return;const missing=[];
  if(!biz.phone)missing.push('phone');if(!biz.address)missing.push('address');
+ if(!biz.district)missing.push('district');if(!biz.pin_code)missing.push('PIN code');
  if(!biz.gstin)missing.push('GSTIN');if(!biz.upi_id)missing.push('UPI ID');
  const box=$('profileBox');box.classList.toggle('hidden',!missing.length);
  if(missing.length)box.innerHTML=`🏪 Complete business profile: add ${missing.join(', ')} for proper invoice.
@@ -559,7 +566,7 @@ async function whatsappBill(id){try{const{party,text}=await billText(id);
 async function printBill(id){try{const inv=await api('/invoices/'+id);const party=parties.find(p=>p.id===inv.party_id);const st=parseInvoiceStyle();
  const w=window.open('','_blank');if(!w)return alert('Allow pop-up to print');
  w.document.write(`<html><head><title>${esc(inv.number)}</title><style>body{font-family:Arial;padding:24px;color:#111}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;padding:8px;text-align:left}.r{text-align:right}h1{margin:0}.red{color:${st.accent}}</style></head><body>
- <h1>${esc(biz.name)}</h1><p>${esc(biz.address||'')}<br>${esc(biz.phone||'')} ${biz.gstin?'· GSTIN '+esc(biz.gstin):''}</p>
+ <h1>${esc(biz.name)}</h1><p>${esc(bizAddress())}<br>${esc(biz.phone||'')} ${biz.gstin?'· GSTIN '+esc(biz.gstin):''}</p>
  <h2 class="red">${esc(st.title)} ${esc(inv.number)}</h2><p>Date: ${inv.date}<br>Party: ${party?esc(party.name):'Walk-in'}</p>
  <table><tr><th>Item</th><th>HSN</th><th>Qty</th><th class="r">Rate</th><th class="r">Amount</th></tr>
  ${inv.items.map(x=>`<tr><td>${esc(x.description)}</td><td>${esc(x.hsn||'')}</td><td>${x.qty}</td><td class="r">${inr(x.rate_paise)}</td><td class="r">${inr(x.amount_paise)}</td></tr>`).join('')}</table>
@@ -589,7 +596,7 @@ function onInvoiceTheme(){const presets={classic:'#c40f24',modern:'#1450b4',prem
 function previewInvoiceStyle(){const st=readInvoiceStyle();const logo=st.logo||(biz?.name||'BBK').slice(0,2).toUpperCase();
  $('invoicePreview').innerHTML=`<div class="bar" style="background:${st.accent}"></div>
  <div class="row"><div><b style="color:${st.accent};font-size:17px">${esc(logo)} ${esc(biz?.name||'My Shop')}</b><br>
- <small class="muted">${st.showAddress?esc(biz?.address||'Shop address'):''}${st.showPhone&&biz?.phone?' · '+esc(biz.phone):''}
+ <small class="muted">${st.showAddress?esc(bizAddress()||'Shop address'):''}${st.showPhone&&biz?.phone?' · '+esc(biz.phone):''}
  ${st.showGstin&&biz?.gstin?'<br>GSTIN '+esc(biz.gstin):''}</small></div>
  <div style="text-align:right"><b style="color:${st.accent}">${esc(st.title)}</b><br><small class="muted">INV-1 · ${new Date().toISOString().slice(0,10)}</small></div></div>
  <table><tr style="background:${st.accent};color:#fff"><th>Item</th>${st.showHsn?'<th>HSN</th>':''}<th>Qty</th><th class="r">Amount</th></tr>
@@ -637,7 +644,7 @@ function makeInvoicePdf(inv,party){
  if(st.theme==='premium'){rect(0,H-74,W,74,[0.08,0.08,0.1]);text(logo+'  '+biz.name,margin,H-42,thermal?13:19,true,[0.85,0.65,0.15]);y=H-96}
  else if(st.theme==='modern'){rect(0,H-58,W,58,accent);text(logo+'  '+biz.name,margin,H-38,thermal?12:18,true,[1,1,1]);y=H-82}
  else{rect(margin,y-5,42,5,accent);y-=22;text(logo+'  '+biz.name,margin,y,thermal?13:19,true,accent);y-=16}
- if(st.showAddress&&biz.address)for(const l of wrapPdf(biz.address,thermal?34:72)){text(l,margin,y,9);y-=12}
+ if(st.showAddress&&bizAddress())for(const l of wrapPdf(bizAddress(),thermal?34:72)){text(l,margin,y,9);y-=12}
  const contact=[st.showPhone?biz.phone:'',st.showGstin&&biz.gstin?'GSTIN '+biz.gstin:'',biz.state_code?'State '+biz.state_code:''].filter(Boolean).join('  |  ');
  if(contact){for(const l of wrapPdf(contact,thermal?34:72)){text(l,margin,y,9);y-=12}}
  y-=8;text(st.title.toUpperCase(),thermal?W/2:margin,y,thermal?13:17,true,accent,thermal?'center':'left');
@@ -935,22 +942,27 @@ function openProfile(){if(!token||!biz){$('msg').textContent='Login first, then 
   $('setName').focus()},150)}
 function updateShopLogo(){const words=String(biz?.name||'BBK').trim().split(/\s+/).filter(Boolean);
  $('shopLogo').textContent=(words.slice(0,2).map(w=>w[0]).join('')||'B').toUpperCase()}
+function bizAddress(){if(!biz)return'';return [biz.address,biz.landmark,biz.city,biz.district,
+ biz.pin_code?'PIN '+biz.pin_code:''].filter(Boolean).join(', ')}
 function renderProfileSummary(){if(!biz)return;
  const row=(k,v)=>`<div class="row"><span class="muted">${k}</span><b style="text-align:right">${esc(v||'Not added')}</b></div>`;
  $('profileSummary').innerHTML=
   row('Business Name',biz.name)+row('Phone / WhatsApp',biz.phone)+
-  row('Email',biz.email)+row('Address',biz.address)+
+  row('Email',biz.email)+row('Address',biz.address)+row('City / Town',biz.city)+
+  row('District',biz.district)+row('PIN Code',biz.pin_code)+row('Landmark',biz.landmark)+
   row('GSTIN',biz.gstin)+row('UPI ID',biz.upi_id)+
   row('State Code',biz.state_code)}
-function fillSettings(){renderProfileSummary();$('setName').value=biz.name||'';$('setPhone').value=biz.phone||'';$('setAddress').value=biz.address||'';
+function fillSettings(){renderProfileSummary();$('setName').value=biz.name||'';$('setPhone').value=biz.phone||'';$('setAddress').value=biz.address||'';$('setCity').value=biz.city||'';$('setDistrict').value=biz.district||'';$('setPin').value=biz.pin_code||'';$('setLandmark').value=biz.landmark||'';
  $('setGstin').value=biz.gstin||'';$('setUpi').value=biz.upi_id||'';$('setState').value=biz.state_code||'17';
  $('setPrefix').value=biz.invoice_prefix||'INV-';$('setCredit').checked=!!biz.allow_credit_sale;$('setNegative').checked=!!biz.allow_negative_stock;fillInvoiceStyle()}
 async function saveSettings(){
  if(!$('setName').value.trim())return alert('Enter business name');
  if($('setPhone').value.replace(/\D/g,'').slice(-10).length!==10)return alert('Enter 10-digit phone / WhatsApp number');
  if(!$('setAddress').value.trim())return alert('Enter business address');
+ if(!$('setDistrict').value.trim())return alert('Enter district');
+ if(!/^[1-9][0-9]{5}$/.test($('setPin').value.trim()))return alert('Enter 6-digit PIN code');
  try{biz=await api('/business','PUT',{name:$('setName').value,phone:$('setPhone').value,
- address:$('setAddress').value,email:biz.email,gstin:$('setGstin').value,upi_id:$('setUpi').value,
+ address:$('setAddress').value,city:$('setCity').value,district:$('setDistrict').value,pin_code:$('setPin').value,landmark:$('setLandmark').value,email:biz.email,gstin:$('setGstin').value,upi_id:$('setUpi').value,
  state_code:$('setState').value||'17',invoice_prefix:$('setPrefix').value||'INV-',
  allow_credit_sale:$('setCredit').checked,allow_negative_stock:$('setNegative').checked,invoice_style:readInvoiceStyle()});
  $('shop').textContent=biz.name;updateShopLogo();fillSettings();renderProfileBox();await savePhoneBackup();alert('Profile saved ✅')}catch(e){alert(e.message)}}
