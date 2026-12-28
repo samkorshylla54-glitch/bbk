@@ -453,15 +453,17 @@ input[type=color]{height:42px;padding:4px}
 <div class="field"><label>Business Description</label><input id="profDescription"></div>
 <div class="field"><label>UPI ID</label><input id="profUpi"></div>
 <button class="btn btn2" onclick="closeProfile();openBusinessCard()">💳 Create Business Card</button>
-<h3 style="margin-top:26px">Signature</h3>
-<div style="border:2px dashed #c8cede;border-radius:8px;background:#f4f7fb;min-height:190px;display:grid;place-items:center;padding:14px">
-<img id="profileSignaturePreview" style="max-width:100%;max-height:190px" alt="Signature">
-<span id="profileNoSignature" class="muted">No signature added</span></div>
+<h3 style="margin-top:26px">Authorized Signature</h3>
+<p class="muted">Draw your signature here with finger. It will come on invoice PDF.</p>
+<canvas id="profileSignaturePad" width="700" height="260"
+ style="width:100%;height:210px;border:2px dashed #c8cede;border-radius:8px;background:#fff;touch-action:none"></canvas>
+<p id="profileSignatureStatus" class="muted"></p>
 <div class="sig-actions">
-<button onclick="changeProfileSignature()">Change</button>
+<button onclick="clearProfileSignature()">Clear</button>
 <label style="border-radius:24px;padding:12px 22px;background:#eaf4ff;color:#0784e8;font-weight:850">Upload
-<input type="file" accept="image/*" class="hidden" onchange="uploadSignature(this);setTimeout(fillProfileModal,300)"></label>
+<input type="file" accept="image/*" class="hidden" onchange="uploadSignature(this);setTimeout(()=>{fillProfileModal();$('profileSignatureStatus').textContent='Signature uploaded. Tap Save Signature.'},400)"></label>
 <button onclick="removeProfileSignature()">Remove</button></div>
+<button class="btn btn3" id="profileSaveSignatureBtn" onclick="saveProfileSignature()">💾 Save Authorized Signature</button>
 </div>
 </div>
 <div class="profile-actions">
@@ -1415,9 +1417,7 @@ function fillProfileModal(){if(!biz)return;profileLogo=biz.logo||'';
  $('profileLogoBox').innerHTML=(profileLogo?`<img src="${profileLogo}" alt="Business logo">`
   :'<span style="text-align:center;font-size:28px">＋<br><small>Logo</small></span>')+
   '<input id="profileLogoFile" type="file" accept="image/*" class="hidden" onchange="uploadProfileLogo(this)">';
- const sig=$('profileSignaturePreview');sig.src=signatureImage||'';
- sig.classList.toggle('hidden',!signatureImage);
- $('profileNoSignature').classList.toggle('hidden',!!signatureImage)}
+ initProfileSignaturePad()}
 function uploadProfileLogo(input){const file=input.files?.[0];if(!file)return;
  const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{
   const c=document.createElement('canvas');c.width=400;c.height=400;const ctx=c.getContext('2d');
@@ -1427,11 +1427,50 @@ function uploadProfileLogo(input){const file=input.files?.[0];if(!file)return;
   profileLogo=c.toDataURL('image/jpeg',0.85);fillProfileModal();
   $('profileLogoBox').innerHTML=`<img src="${profileLogo}" alt="Business logo"><input id="profileLogoFile" type="file" accept="image/*" class="hidden" onchange="uploadProfileLogo(this)">`};
   img.src=reader.result};reader.readAsDataURL(file)}
+
+let profileSigDirty=false;
+function initProfileSignaturePad(){const c=$('profileSignaturePad');if(!c)return;
+ const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+ if(signatureImage){const img=new Image();img.onload=()=>{
+  const scale=Math.min(c.width/img.width,c.height/img.height);
+  ctx.drawImage(img,(c.width-img.width*scale)/2,(c.height-img.height*scale)/2,img.width*scale,img.height*scale)};
+  img.src=signatureImage}
+ $('profileSignatureStatus').textContent=signatureImage?'Saved authorized signature loaded ✅':'No signature added. Draw above.';
+ if(c.dataset.ready)return;c.dataset.ready='1';
+ ctx.strokeStyle='#17264a';ctx.lineWidth=4;ctx.lineCap='round';let drawing=false,last=null;
+ const pos=e=>{const r=c.getBoundingClientRect();const t=e.touches?e.touches[0]:e;
+  return{x:(t.clientX-r.left)*c.width/r.width,y:(t.clientY-r.top)*c.height/r.height}};
+ const start=e=>{drawing=true;last=pos(e);e.preventDefault()};
+ const move=e=>{if(!drawing)return;profileSigDirty=true;const p=pos(e);
+  ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.stroke();last=p;e.preventDefault()};
+ const end=()=>drawing=false;
+ c.addEventListener('mousedown',start);c.addEventListener('mousemove',move);window.addEventListener('mouseup',end);
+ c.addEventListener('touchstart',start,{passive:false});c.addEventListener('touchmove',move,{passive:false});
+ c.addEventListener('touchend',end)}
+function clearProfileSignature(){profileSigDirty=true;const c=$('profileSignaturePad');
+ const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+ $('profileSignatureStatus').textContent='Draw new authorized signature.'}
+function useProfileSignature(){if(!profileSigDirty)return;const c=$('profileSignaturePad');
+ setSignatureImage(c.toDataURL('image/jpeg',0.9),c.width,c.height);profileSigDirty=false}
+async function saveProfileSignature(){useProfileSignature();
+ if(!signatureImage)return alert('Draw or upload authorized signature first');
+ const btn=$('profileSaveSignatureBtn');btn.disabled=true;btn.textContent='Saving Signature...';
+ try{const style=readInvoiceStyle();style.signature='Authorized Signatory';
+  biz=await api('/business','PUT',{name:biz.name,address:biz.address,city:biz.city,district:biz.district,
+   pin_code:biz.pin_code,landmark:biz.landmark,phone:biz.phone,email:biz.email,gstin:biz.gstin,
+   upi_id:biz.upi_id,state_code:biz.state_code,invoice_prefix:biz.invoice_prefix,
+   allow_credit_sale:!!biz.allow_credit_sale,allow_negative_stock:!!biz.allow_negative_stock,
+   invoice_style:style,phone2:biz.phone2,description:biz.description,logo:biz.logo});
+  fillSettings();await savePhoneBackup();fillProfileModal();
+  $('profileSignatureStatus').textContent='Authorized signature saved ✅ It will come on invoice PDF.';
+  alert('Authorized signature saved ✅')}
+ catch(e){alert(e.message)}
+ finally{btn.disabled=false;btn.textContent='💾 Save Authorized Signature'}}
 function changeProfileSignature(){profileTab('business');
- setTimeout(()=>$('signaturePad').scrollIntoView({behavior:'smooth'}),100)}
-function removeProfileSignature(){removeSignature();fillProfileModal()}
+ setTimeout(()=>$('profileSignaturePad').scrollIntoView({behavior:'smooth'}),100)}
+function removeProfileSignature(){removeSignature();profileSigDirty=false;fillProfileModal()}
 function closeProfile(){$('profileModal').classList.add('hidden')}
-async function saveProfileModal(){
+async function saveProfileModal(){useProfileSignature();
  if(!$('profName').value.trim())return alert('Enter business name');
  if($('profPhone').value.replace(/\D/g,'').slice(-10).length!==10)return alert('Enter Phone Number 1');
  if(!$('profAddress').value.trim())return alert('Enter business address');
@@ -1478,7 +1517,7 @@ async function saveSettings(){
  $('shop').textContent=biz.name;updateShopLogo();fillSettings();renderProfileBox();await savePhoneBackup();alert('Profile saved ✅')}catch(e){alert(e.message)}}
 (function(){const target=$('profileBusiness');
  const settings=$('profileSettings'),invoice=$('invoiceStyleCard');
- if(target&&settings)target.appendChild(settings);
+ if(target&&settings){settings.classList.add('hidden');target.appendChild(settings)}
  if(target&&invoice)target.appendChild(invoice);
  const expense=$('expenseCard');if(expense)$('expenseModalBody').appendChild(expense)})();
 applyMode();if(localStorage.getItem('bbk-login-id'))$('email').value=localStorage.getItem('bbk-login-id');
