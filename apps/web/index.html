@@ -47,14 +47,14 @@ pre{white-space:pre-wrap;font-family:inherit}
 <div class="quick">
 <button onclick="document.getElementById('productCard').scrollIntoView()"><span>🧾</span>Add Txn</button>
 <button onclick="reports()"><span>💰</span>Payment-In</button>
-<button onclick="document.getElementById('jobCard').scrollIntoView()"><span>🔧</span>Job Card</button>
+<button onclick="document.getElementById('jobCard').scrollIntoView()"><span>🛠️</span>Services</button>
 <button onclick="reports()"><span>📊</span>Reports</button></div>
 <div class="grid" id="dash"></div>
 <div class="card" id="productCard"><h3>📦 Items</h3>
 <input id="pname" placeholder="Item name"><input id="pprice" type="number" placeholder="Sale price ₹">
 <input id="pcost" type="number" placeholder="Purchase price ₹"><input id="pstock" type="number" placeholder="Stock qty">
 <button class="btn" onclick="addProduct()">+ Add Item</button><div id="products"></div></div>
-<div class="card" id="jobCard"><h3>🔧 Garage Job Card</h3>
+<div class="card" id="jobCard"><h3>🛠️ Services / Job Card <small>(optional — for garage &amp; repair shops)</small></h3>
 <input id="reg" placeholder="Vehicle number"><input id="complaint" placeholder="Complaint">
 <input id="labour" type="number" placeholder="Labour ₹">
 <button class="btn btn2" onclick="addJob()">Create Job Card</button><div id="jobs"></div></div>
@@ -62,7 +62,7 @@ pre{white-space:pre-wrap;font-family:inherit}
 <pre id="report"></pre></div>
 </section></main>
 <nav><button class="on"><span>🏠</span>Home</button><button onclick="document.getElementById('productCard').scrollIntoView()"><span>📦</span>Items</button>
-<button><span>🧾</span>Billing</button><button onclick="document.getElementById('jobCard').scrollIntoView()"><span>🔧</span>Garage</button>
+<button><span>🧾</span>Billing</button><button onclick="document.getElementById('jobCard').scrollIntoView()"><span>🛠️</span>Services</button>
 <button onclick="reports()"><span>☰</span>More</button></nav>
 <script>
 let token=localStorage.getItem('bbk-token')||'';
