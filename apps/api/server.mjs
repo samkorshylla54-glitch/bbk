@@ -72,8 +72,8 @@ http.createServer(async (req, res) => {
     const pm = req.url.match(/^\/products\/(\d+)(\/adjust)?$/);
     if (pm && req.method === 'PUT' && !pm[2]) {
       const b = await body(req);
-      db.prepare(`UPDATE products SET name=?,hsn=?,gst_rate=?,purchase_price_paise=?,sale_price_paise=?,min_stock=? WHERE id=? AND business_id=?`)
-        .run(b.name,b.hsn||null,b.gst_rate||0,b.purchase_price_paise||0,b.sale_price_paise||0,b.min_stock||0,pm[1],u.biz);
+      db.prepare(`UPDATE products SET name=?,sku=?,barcode=?,hsn=?,gst_rate=?,purchase_price_paise=?,sale_price_paise=?,mrp_paise=?,min_stock=?,unit=? WHERE id=? AND business_id=?`)
+        .run(b.name,b.sku||null,b.barcode||null,b.hsn||null,b.gst_rate||0,b.purchase_price_paise||0,b.sale_price_paise||0,b.mrp_paise||0,b.min_stock||0,b.unit||'pcs',pm[1],u.biz);
       return send(res, 200, {ok:true});
     }
     if (pm && req.method === 'DELETE' && !pm[2]) {
@@ -89,7 +89,7 @@ http.createServer(async (req, res) => {
     if (req.url === '/dashboard' && req.method === 'GET') {
       const today = new Date().toISOString().slice(0,10), month = today.slice(0,7);
       const one = (sql,...a) => Object.values(db.prepare(sql).get(...a))[0] || 0;
-      const stock = db.prepare(`SELECT p.name,p.min_stock,p.avg_cost_paise,
+      const stock = db.prepare(`SELECT p.id,p.name,p.min_stock,p.avg_cost_paise,p.purchase_price_paise,p.sale_price_paise,
         COALESCE((SELECT SUM(qty) FROM stock_movements WHERE product_id=p.id),0)+p.opening_stock AS stock
         FROM products p WHERE p.business_id=?`).all(u.biz);
       return send(res, 200, {
@@ -98,6 +98,10 @@ http.createServer(async (req, res) => {
         todayExpensesPaise: one("SELECT COALESCE(SUM(amount_paise),0) FROM expenses WHERE business_id=? AND date=?",u.biz,today),
         monthSalesPaise: one("SELECT COALESCE(SUM(total_paise),0) FROM invoices WHERE business_id=? AND doc_type='sale' AND substr(date,1,7)=? AND status!='cancelled'",u.biz,month),
         monthExpensesPaise: one("SELECT COALESCE(SUM(amount_paise),0) FROM expenses WHERE business_id=? AND substr(date,1,7)=?",u.biz,month),
+        monthPurchasesPaise: one("SELECT COALESCE(SUM(total_paise),0) FROM invoices WHERE business_id=? AND doc_type='purchase' AND substr(date,1,7)=? AND status!='cancelled'",u.biz,month),
+        cashInPaise: one("SELECT COALESCE(SUM(p.amount_paise),0) FROM payments p LEFT JOIN invoices i ON i.id=p.invoice_id WHERE p.business_id=? AND p.direction='in' AND COALESCE(i.status,'open')!='cancelled'",u.biz),
+        cashOutPaise: one("SELECT COALESCE(SUM(p.amount_paise),0) FROM payments p LEFT JOIN invoices i ON i.id=p.invoice_id WHERE p.business_id=? AND p.direction='out' AND COALESCE(i.status,'open')!='cancelled'",u.biz)
+          + one("SELECT COALESCE(SUM(amount_paise),0) FROM expenses WHERE business_id=?",u.biz),
         receivablesPaise: one("SELECT COALESCE(SUM(total_paise-paid_paise),0) FROM invoices WHERE business_id=? AND doc_type='sale' AND status IN ('open','partial')",u.biz),
         payablesPaise: one("SELECT COALESCE(SUM(total_paise-paid_paise),0) FROM invoices WHERE business_id=? AND doc_type='purchase' AND status IN ('open','partial')",u.biz),
         inventoryValuePaise: Math.round(stock.reduce((s,p)=>s+p.stock*p.avg_cost_paise,0)),
@@ -147,6 +151,13 @@ http.createServer(async (req, res) => {
             gst_rate,taxable_paise,cgst_paise,sgst_paise,igst_paise,amount_paise) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`)
             .run(invId,l.product_id||null,l.description,l.hsn||null,l.qty,l.rate_paise,l.discount_paise||0,
                  l.gst_rate||0,l.taxable,l.cgst,l.sgst,l.igst,l.amount);
+          if (l.product_id && type==='purchase') {
+            const prod = db.prepare('SELECT opening_stock,avg_cost_paise FROM products WHERE id=? AND business_id=?').get(l.product_id,u.biz);
+            const mv = db.prepare('SELECT COALESCE(SUM(qty),0) s FROM stock_movements WHERE product_id=?').get(l.product_id).s;
+            const before = Math.max(0,(prod?.opening_stock||0)+mv);
+            const avg = before+l.qty>0 ? Math.round(((before*(prod?.avg_cost_paise||0))+(l.qty*l.rate_paise))/(before+l.qty)) : l.rate_paise;
+            db.prepare('UPDATE products SET purchase_price_paise=?,avg_cost_paise=? WHERE id=? AND business_id=?').run(l.rate_paise,avg,l.product_id,u.biz);
+          }
           if (l.product_id && (type==='sale'||type==='purchase'||type==='sale_return'||type==='purchase_return')) {
             const dir = (type==='sale'||type==='purchase_return') ? -1 : 1;
             db.prepare('INSERT INTO stock_movements(business_id,product_id,qty,rate_paise,kind,ref_type,ref_id) VALUES(?,?,?,?,?,?,?)')
@@ -179,11 +190,23 @@ http.createServer(async (req, res) => {
       return send(res, 200, db.prepare('SELECT * FROM invoices WHERE id=?').get(im[1]));
     }
     if (im && req.method === 'POST' && im[2] === '/cancel') {
-      db.prepare("UPDATE invoices SET status='cancelled' WHERE id=? AND business_id=?").run(im[1],u.biz);
-      db.prepare('INSERT INTO audit_logs(business_id,user_id,action,ref_type,ref_id) VALUES(?,?,?,?,?)')
-        .run(u.biz,u.id,'invoice_cancel','invoice',im[1]);
+      const inv = db.prepare('SELECT * FROM invoices WHERE id=? AND business_id=?').get(im[1],u.biz);
+      if (!inv) return send(res, 404, {error:'Invoice not found'});
+      if (inv.status === 'cancelled') return send(res, 200, {ok:true,alreadyCancelled:true});
+      db.exec('BEGIN');
+      try {
+        const moves = db.prepare("SELECT * FROM stock_movements WHERE business_id=? AND ref_type='invoice' AND ref_id=?").all(u.biz,im[1]);
+        for (const m of moves) db.prepare('INSERT INTO stock_movements(business_id,product_id,qty,rate_paise,kind,ref_type,ref_id,note) VALUES(?,?,?,?,?,?,?,?)')
+          .run(u.biz,m.product_id,-m.qty,m.rate_paise,'cancel_reversal','invoice',im[1],'Invoice cancelled');
+        db.prepare("UPDATE invoices SET status='cancelled' WHERE id=? AND business_id=?").run(im[1],u.biz);
+        db.prepare('INSERT INTO audit_logs(business_id,user_id,action,ref_type,ref_id) VALUES(?,?,?,?,?)')
+          .run(u.biz,u.id,'invoice_cancel','invoice',im[1]);
+        db.exec('COMMIT');
+      } catch(e) { db.exec('ROLLBACK'); throw e; }
       return send(res, 200, {ok:true});
     }
+    if (req.url === '/expenses' && req.method === 'GET')
+      return send(res, 200, db.prepare('SELECT * FROM expenses WHERE business_id=? ORDER BY date DESC,id DESC LIMIT 100').all(u.biz));
     if (req.url === '/expenses' && req.method === 'POST') {
       const b = await body(req);
       const r = db.prepare('INSERT INTO expenses(business_id,category,amount_paise,gst_paise,method,date,note) VALUES(?,?,?,?,?,?,?)')
@@ -263,64 +286,18 @@ http.createServer(async (req, res) => {
       db.prepare('DELETE FROM parties WHERE id=? AND business_id=?').run(partyM[1],u.biz);
       return send(res,200,{ok:true});
     }
-    if (req.url === '/vehicles' && req.method === 'POST') {
-      const b=await body(req); if(!b.reg_no) return send(res,400,{error:'Vehicle number required'});
-      const r=db.prepare('INSERT INTO vehicles(business_id,party_id,reg_no,make,model,fuel,km_reading) VALUES(?,?,?,?,?,?,?)')
-        .run(u.biz,b.party_id||null,b.reg_no,b.make||null,b.model||null,b.fuel||null,b.km_reading||null);
-      return send(res,201,{id:Number(r.lastInsertRowid)});
-    }
-    if (req.url === '/job-cards' && req.method === 'GET')
-      return send(res,200,db.prepare(`SELECT j.*,v.reg_no,v.make,v.model FROM job_cards j
-        JOIN vehicles v ON v.id=j.vehicle_id WHERE j.business_id=? ORDER BY j.id DESC`).all(u.biz));
-    if (req.url === '/job-cards' && req.method === 'POST') {
-      const b=await body(req); if(!b.vehicle_id) return send(res,400,{error:'vehicle_id required'});
-      const n=db.prepare('SELECT COUNT(*) c FROM job_cards WHERE business_id=?').get(u.biz).c+1;
-      const r=db.prepare(`INSERT INTO job_cards(business_id,vehicle_id,number,complaint,inspection,work_assigned,labour_paise,delivery_date,warranty)
-        VALUES(?,?,?,?,?,?,?,?,?)`).run(u.biz,b.vehicle_id,'JC-'+n,b.complaint||null,b.inspection||null,
-        b.work_assigned||null,b.labour_paise||0,b.delivery_date||null,b.warranty||null);
-      return send(res,201,{id:Number(r.lastInsertRowid),number:'JC-'+n});
-    }
-    const jm=req.url.match(/^\/job-cards\/(\d+)(\/status|\/parts|\/invoice)?$/);
-    if (jm && req.method==='POST' && jm[2]==='/status') {
-      const b=await body(req);
-      const order=['received','inspection','estimate','approved','repair','quality_check','invoiced','delivered'];
-      if(!order.includes(b.status)) return send(res,400,{error:'Invalid status'});
-      db.prepare('UPDATE job_cards SET status=? WHERE id=? AND business_id=?').run(b.status,jm[1],u.biz);
-      return send(res,200,{ok:true,status:b.status});
-    }
-    if (jm && req.method==='POST' && jm[2]==='/parts') {
-      const b=await body(req);
-      db.exec('BEGIN');
-      try{
-        const r=db.prepare('INSERT INTO job_card_parts(job_card_id,product_id,description,qty,rate_paise) VALUES(?,?,?,?,?)')
-          .run(jm[1],b.product_id||null,b.description,b.qty||1,b.rate_paise||0);
-        if(b.product_id) db.prepare('INSERT INTO stock_movements(business_id,product_id,qty,rate_paise,kind,ref_type,ref_id) VALUES(?,?,?,?,?,?,?)')
-          .run(u.biz,b.product_id,-(b.qty||1),b.rate_paise||0,'job_card','job_card',jm[1]);
-        db.exec('COMMIT'); return send(res,201,{id:Number(r.lastInsertRowid)});
-      }catch(e){db.exec('ROLLBACK');throw e;}
-    }
-    if (jm && req.method==='GET' && !jm[2]) {
-      const job=db.prepare(`SELECT j.*,v.reg_no,v.make,v.model,v.km_reading FROM job_cards j
-        JOIN vehicles v ON v.id=j.vehicle_id WHERE j.id=? AND j.business_id=?`).get(jm[1],u.biz);
-      if(!job) return send(res,404,{error:'Job card not found'});
-      job.parts=db.prepare('SELECT * FROM job_card_parts WHERE job_card_id=?').all(jm[1]);
-      job.partsTotalPaise=job.parts.reduce((s,p)=>s+Math.round(p.qty*p.rate_paise),0);
-      job.grandTotalPaise=job.partsTotalPaise+job.labour_paise;
-      return send(res,200,job);
-    }
     if (req.url === '/reports/summary') {
       const one=(sql,...a)=>Object.values(db.prepare(sql).get(...a))[0]||0;
       return send(res,200,{
         salesPaise:one("SELECT COALESCE(SUM(total_paise),0) FROM invoices WHERE business_id=? AND doc_type='sale' AND status!='cancelled'",u.biz),
         purchasesPaise:one("SELECT COALESCE(SUM(total_paise),0) FROM invoices WHERE business_id=? AND doc_type='purchase' AND status!='cancelled'",u.biz),
-        expensesPaise:one("SELECT COALESCE(SUM(amount_paise),0) FROM expenses WHERE business_id=?",u.biz),
-        jobCards:one("SELECT COUNT(*) FROM job_cards WHERE business_id=?",u.biz),
-        openJobCards:one("SELECT COUNT(*) FROM job_cards WHERE business_id=? AND status!='delivered'",u.biz)});
+        expensesPaise:one("SELECT COALESCE(SUM(amount_paise),0) FROM expenses WHERE business_id=?",u.biz)});
     }
     if (req.url === '/backup' && req.method === 'GET') {
-      const tables=['businesses','users','parties','products','invoices','invoice_items','payments','expenses','vehicles','job_cards','job_card_parts','stock_movements'];
+      const tables=['parties','products','invoices','payments','expenses','stock_movements'];
       const out={exportedAt:new Date().toISOString(),businessId:u.biz};
-      for(const t of tables){ try{ out[t]=db.prepare(`SELECT * FROM ${t}`).all()
+      out.business=db.prepare('SELECT * FROM businesses WHERE id=?').get(u.biz);
+      for(const t of tables){ try{ out[t]=db.prepare(`SELECT * FROM ${t} WHERE business_id=?`).all(u.biz)
         .map(r=>{const c={...r}; delete c.password_hash; return c;}); }catch{ out[t]=[]; } }
       return send(res,200,out);
     }
