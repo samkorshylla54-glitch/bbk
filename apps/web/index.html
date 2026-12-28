@@ -297,6 +297,7 @@ input[type=color]{height:42px;padding:4px}
 <div id="utilitiesSub" class="submenu hidden">
 <button onclick="go('billing');scanBarcode('billing')">📷 Barcode Scanner</button>
 <button onclick="document.getElementById('invoiceStyleCard').scrollIntoView({behavior:'smooth'})">🎨 Invoice Style & Signature</button>
+<button onclick="openBusinessCard()">💳 Business Card Design & Print</button>
 <button onclick="go('parties')">📩 Credit Customer Reminder</button>
 <button onclick="installBBK()">📱 Install BBK App</button>
 <button onclick="changePin()">🔐 Change Owner Code</button></div>
@@ -451,6 +452,7 @@ input[type=color]{height:42px;padding:4px}
 <div class="field"><label>Landmark</label><input id="profLandmark"></div>
 <div class="field"><label>Business Description</label><input id="profDescription"></div>
 <div class="field"><label>UPI ID</label><input id="profUpi"></div>
+<button class="btn btn2" onclick="closeProfile();openBusinessCard()">💳 Create Business Card</button>
 <h3 style="margin-top:26px">Signature</h3>
 <div style="border:2px dashed #c8cede;border-radius:8px;background:#f4f7fb;min-height:190px;display:grid;place-items:center;padding:14px">
 <img id="profileSignaturePreview" style="max-width:100%;max-height:190px" alt="Signature">
@@ -466,6 +468,28 @@ input[type=color]{height:42px;padding:4px}
 <button class="profile-cancel" onclick="closeProfile()">Cancel</button>
 <button class="profile-save" onclick="saveProfileModal()">Save</button></div>
 </div>
+
+
+<div id="businessCardModal" class="profile-modal hidden">
+<div class="profile-head"><button onclick="closeBusinessCard()" aria-label="Back">‹</button><span>Business Card</span></div>
+<div class="profile-body">
+<p class="muted">BBK will generate your own business card design from Business Profile.</p>
+<div class="two"><select id="cardDesign" onchange="generateBusinessCard()">
+<option value="classic">Classic Red</option><option value="modern">Modern Blue</option>
+<option value="premium">Premium Black Gold</option><option value="minimal">Minimal White</option>
+<option value="green">Fresh Green</option></select>
+<input id="cardColor" type="color" value="#c40f24" oninput="generateBusinessCard()"></div>
+<input id="cardTagline" placeholder="Tagline / service (Auto Parts, Repair, Service)" oninput="generateBusinessCard()">
+<label class="muted"><input id="cardShowGst" type="checkbox" checked style="width:auto" onchange="generateBusinessCard()"> Show GSTIN</label>
+<label class="muted"><input id="cardShowUpi" type="checkbox" checked style="width:auto" onchange="generateBusinessCard()"> Show UPI ID</label>
+<canvas id="businessCardCanvas" width="1050" height="600"
+ style="width:100%;height:auto;border-radius:16px;box-shadow:0 8px 28px #26365e33;margin:14px 0;background:#fff"></canvas>
+<button class="btn" onclick="generateBusinessCard()">✨ Generate Own Design</button>
+<div class="two"><button class="btn btn2" onclick="downloadBusinessCard()">⬇ Download PNG</button>
+<button class="btn btn3" onclick="shareBusinessCard()">WhatsApp Share</button></div>
+<button class="btn ghost" onclick="printBusinessCard()">🖨 Print Business Card</button>
+<p class="muted">Print size: 3.5 × 2 inch business card. For many cards, download PNG and give to printing shop.</p>
+</div></div>
 
 <nav id="bottomNav" class="hidden">
 <button data-nav="home" class="on" onclick="go('home')"><span>🏠</span>Home</button>
@@ -1273,6 +1297,68 @@ async function addCheque(){const party_name=prompt('Customer / party name')||'';
  try{await api('/cheques','POST',{party_name,cheque_no,amount_paise:paise(amount),due_date});
   openCashBank('cheques')}catch(e){alert(e.message)}}
 async function chequeStatus(id,status){try{await api('/cheques/'+id,'PUT',{status});openCashBank('cheques')}catch(e){alert(e.message)}}
+
+function openBusinessCard(){if(!biz)return alert('Login first');
+ $('businessCardModal').classList.remove('hidden');
+ if(!$('cardTagline').value)$('cardTagline').value=biz.description||'';
+ generateBusinessCard()}
+function closeBusinessCard(){$('businessCardModal').classList.add('hidden')}
+function cardWrap(ctx,text,x,y,maxWidth,lineHeight,maxLines=2){const words=String(text||'').split(/\s+/);
+ let line='',lines=0;for(const w of words){const test=line?line+' '+w:w;
+  if(ctx.measureText(test).width>maxWidth&&line){ctx.fillText(line,x,y);y+=lineHeight;lines++;line=w;
+   if(lines>=maxLines)return y}else line=test}
+ if(line&&lines<maxLines)ctx.fillText(line,x,y);return y+lineHeight}
+async function generateBusinessCard(){if(!biz)return;
+ const c=$('businessCardCanvas'),ctx=c.getContext('2d');
+ const design=$('cardDesign').value;let accent=$('cardColor').value||'#c40f24';
+ let bg='#ffffff',fg='#17264a',muted='#66738d';
+ if(design==='modern')accent='#1450b4';if(design==='green')accent='#0a8a4b';
+ if(design==='premium'){bg='#111318';fg='#ffffff';muted='#d8c58a';accent='#c9a227'}
+ ctx.fillStyle=bg;ctx.fillRect(0,0,1050,600);
+ if(design==='minimal'){ctx.strokeStyle=accent;ctx.lineWidth=10;ctx.strokeRect(18,18,1014,564)}
+ else if(design==='premium'){ctx.fillStyle=accent;ctx.fillRect(0,0,1050,18);ctx.fillRect(0,582,1050,18)}
+ else{ctx.fillStyle=accent;ctx.fillRect(0,0,300,600);
+  ctx.beginPath();ctx.arc(300,0,180,0,Math.PI*2);ctx.fillStyle=accent+'22';ctx.fill()}
+ const left=design==='premium'||design==='minimal'?70:350;
+ const logoX=design==='premium'||design==='minimal'?70:55;
+ ctx.save();ctx.beginPath();ctx.arc(logoX+95,150,82,0,Math.PI*2);ctx.clip();
+ ctx.fillStyle=design==='premium'||design==='minimal'?accent:'#ffffff';ctx.fillRect(logoX,68,190,190);
+ if(biz.logo){await new Promise(resolve=>{const img=new Image();img.onload=()=>{
+   ctx.drawImage(img,logoX+13,68,164,164);resolve()};img.onerror=resolve;img.src=biz.logo})}
+ else{ctx.fillStyle=design==='premium'?'#111318':accent;ctx.font='900 58px Arial';ctx.textAlign='center';
+  ctx.fillText((biz.name||'BBK').split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase(),logoX+95,172)}
+ ctx.restore();ctx.textAlign='left';
+ ctx.fillStyle=fg;ctx.font='900 58px Arial';
+ cardWrap(ctx,biz.name||'Business Name',left,118,1050-left-55,62,2);
+ ctx.fillStyle=accent;ctx.fillRect(left,178,110,8);
+ ctx.fillStyle=muted;ctx.font='600 30px Arial';
+ cardWrap(ctx,$('cardTagline').value||biz.description||'Business Book Keeper',left,228,1050-left-55,36,2);
+ ctx.fillStyle=fg;ctx.font='600 29px Arial';let y=305;
+ const lines=[biz.phone?'📞 '+biz.phone+(biz.phone2?'  ·  '+biz.phone2:''):'',
+  biz.email?'✉ '+biz.email:'',bizAddress()?'📍 '+bizAddress():'',
+  $('cardShowGst').checked&&biz.gstin?'GSTIN: '+biz.gstin:'',
+  $('cardShowUpi').checked&&biz.upi_id?'UPI: '+biz.upi_id:''].filter(Boolean);
+ for(const line of lines){y=cardWrap(ctx,line,left,y,1050-left-55,36,2)+4}
+ ctx.fillStyle=accent;ctx.font='900 24px Arial';
+ ctx.fillText('BBK',design==='premium'||design==='minimal'?930:70,548)}
+function businessCardFile(){return new Promise(resolve=>
+ $('businessCardCanvas').toBlob(blob=>resolve(new File([blob],
+  (biz.name||'Business').replace(/[^A-Za-z0-9]+/g,'_')+'_Business_Card.png',{type:'image/png'})),'image/png'))}
+async function downloadBusinessCard(){await generateBusinessCard();const file=await businessCardFile();
+ const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),1500)}
+async function shareBusinessCard(){await generateBusinessCard();const file=await businessCardFile();
+ const text=biz.name+' business card';
+ if(navigator.canShare&&navigator.canShare({files:[file]})){
+  try{await navigator.share({files:[file],title:file.name,text});return}catch(e){if(e.name==='AbortError')return}}
+ await downloadBusinessCard();alert('Business card downloaded. Open WhatsApp and attach it.')}
+async function printBusinessCard(){await generateBusinessCard();
+ const url=$('businessCardCanvas').toDataURL('image/png');
+ const w=window.open('','_blank');if(!w)return alert('Allow pop-up to print business card.');
+ w.document.write(`<html><head><title>Business Card</title><style>
+ @page{size:3.5in 2in;margin:0}body{margin:0}img{width:3.5in;height:2in;display:block}</style></head>
+ <body><img src="${url}" onload="setTimeout(()=>window.print(),300)"></body></html>`);
+ w.document.close()}
 function renderExpenses(){$('expenses').innerHTML=expenses.length?expenses.slice(0,15).map(e=>
  `<div class="row"><div><b>${esc(e.category)}</b><br><small class="muted">${e.date} · ${esc(e.method||'Cash')} ${esc(e.note||'')}</small></div><b class="red">${inr(e.amount_paise)}</b></div>`).join('')
  :'<p class="muted">No expenses yet.</p>'}
