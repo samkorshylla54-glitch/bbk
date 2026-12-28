@@ -57,9 +57,10 @@ input[type=color]{height:42px;padding:4px}
 <main>
 <section id="auth" class="card"><h3>Welcome to BBK 👋</h3><p class="muted">Fast billing, stock, udhar, GST and profit — for every business.</p>
 <input id="biz" placeholder="Business name (new account)"><input id="name" placeholder="Your name">
-<input id="email" placeholder="Email"><input id="regPhone" placeholder="Mobile number (for OTP reset)"><input id="pass" type="password" placeholder="Password">
+<input id="email" placeholder="Email or mobile number for login"><input id="regPhone" placeholder="Mobile number (for OTP reset)"><input id="pass" type="password" placeholder="Password">
 <button class="btn" onclick="register()">Create Account</button>
-<button class="btn ghost" onclick="login()">Login</button>
+<button class="btn btn2" onclick="login()">🔐 Login with Email / Mobile</button>
+<label class="muted"><input id="showPass" type="checkbox" style="width:auto" onchange="$('pass').type=this.checked?'text':'password'"> Show password</label>
 <button class="btn ghost" onclick="toggleForgot()">Forgot Password?</button>
 <div id="forgotBox" class="hidden">
 <h4>🔑 Reset Password with OTP</h4>
@@ -258,7 +259,7 @@ function changePin(){if(!owner)return alert('Unlock Owner mode first');
  localStorage.setItem('bbk-pin',n);alert('Owner PIN changed ✅')}
 async function register(){try{const d=await api('/auth/register','POST',{businessName:$('biz').value,name:$('name').value,email:$('email').value,phone:$('regPhone').value,password:$('pass').value});
  token=d.token;localStorage.setItem('bbk-token',token);await show()}catch(e){$('msg').textContent=e.message}}
-async function login(){try{const d=await api('/auth/login','POST',{email:$('email').value,password:$('pass').value});
+async function login(){try{const d=await api('/auth/login','POST',{identifier:$('email').value.trim()||$('regPhone').value.trim(),password:$('pass').value});localStorage.setItem('bbk-login-id',$('email').value.trim()||$('regPhone').value.trim());
  token=d.token;localStorage.setItem('bbk-token',token);await show()}catch(e){$('msg').textContent=e.message}}
 
 async function toggleForgot(){$('forgotBox').classList.toggle('hidden');
@@ -808,7 +809,7 @@ async function saveSettings(){try{biz=await api('/business','PUT',{name:$('setNa
  state_code:$('setState').value||'17',invoice_prefix:$('setPrefix').value||'INV-',
  allow_credit_sale:$('setCredit').checked,allow_negative_stock:$('setNegative').checked,invoice_style:readInvoiceStyle()});
  $('shop').textContent=biz.name;alert('Settings saved ✅')}catch(e){alert(e.message)}}
-applyMode();
+applyMode();if(localStorage.getItem('bbk-login-id'))$('email').value=localStorage.getItem('bbk-login-id');
 if(token)show().catch(e=>{if(e.status===401){token='';localStorage.removeItem('bbk-token')}
  else $('msg').textContent=e.message});
 </script></body></html>
