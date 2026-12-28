@@ -206,7 +206,10 @@ input[type=color]{height:42px;padding:4px}
 <div class="view" id="view-billing">
 <div class="card"><h3>🧾 Fast Billing</h3>
 <div class="two"><select id="docType" onchange="docChanged()"><option value="sale">Sale Bill</option><option value="purchase">Purchase Bill</option><option value="estimate">Estimate</option></select>
-<select id="billParty"></select></div>
+<select id="billParty" onchange="fillCustomerFields()"></select></div>
+<div class="two"><input id="customerName" placeholder="Customer name">
+<input id="customerPhone" inputmode="tel" placeholder="Customer phone / WhatsApp"></div>
+<input id="customerAddress" placeholder="Customer address">
 <div class="two"><input id="itemSearch" placeholder="🔎 Search item / barcode" oninput="renderItemPicker()">
 <button class="btn ghost" style="margin-top:4px" onclick="scanBarcode('billing')">📷 Scan Barcode</button></div>
 <button class="btn" id="addItemsBtn" onclick="openSaleItemModal()">＋ Add Items to Sale</button>
@@ -721,6 +724,26 @@ function copyReorder(){const text='Please send:\n'+dash.lowStock.map(p=>{
 function fillPartySelect(){const type=$('docType').value;
  const list=parties.filter(p=>type==='purchase'?['supplier','both'].includes(p.kind):type==='sale'?['customer','both'].includes(p.kind):true);
  $('billParty').innerHTML='<option value="">Walk-in / No party</option>'+list.map(p=>`<option value="${p.id}">${esc(p.name)} (${p.kind})</option>`).join('')}
+
+function fillCustomerFields(){const party=parties.find(p=>p.id==$('billParty').value);
+ $('customerName').value=party?.name||'';$('customerPhone').value=party?.phone||'';
+ $('customerAddress').value=party?.address||''}
+async function ensureBillParty(){
+ const name=$('customerName').value.trim(),phone=$('customerPhone').value.trim(),
+ address=$('customerAddress').value.trim();
+ let party=parties.find(p=>p.id==$('billParty').value);
+ if(!name)return party?.id||null;
+ if(party&&party.name.toLowerCase()===name.toLowerCase()){
+  if(phone!== (party.phone||'')||address!==(party.address||'')){
+   await api('/parties/'+party.id,'PUT',{kind:party.kind,name,phone,address,
+    gstin:party.gstin,state_code:party.state_code,opening_balance_paise:party.opening_balance_paise||0})}
+  return party.id}
+ party=parties.find(p=>p.name.toLowerCase()===name.toLowerCase()||
+  (phone&&p.phone&&p.phone.replace(/\D/g,'').slice(-10)===phone.replace(/\D/g,'').slice(-10)));
+ if(party)return party.id;
+ const kind=$('docType').value==='purchase'?'supplier':'customer';
+ const created=await api('/parties','POST',{kind,name,phone,address});
+ return created.id}
 function startBill(type){$('docType').value=type;docChanged();go('billing')}
 function docChanged(){fillPartySelect();$('addItemsBtn').textContent='＋ Add Items to '+($('docType').value==='purchase'?'Purchase':$('docType').value==='estimate'?'Estimate':'Sale');
  cart.forEach(x=>x.rate=rateFor(x.p));renderItemPicker();renderCart()}
@@ -809,9 +832,10 @@ function renderTotals(){const t=cartTotals();
  <div class="row"><span>Balance</span><b class="${t.balance>0?'red':'green'}">${inr(t.balance)}</b></div>`}
 async function makeBill(){if(!cart.size)return alert('Add at least one item');
  const t=cartTotals();
- if(t.balance>0&&!$('billParty').value&&$('docType').value==='sale'&&
+ if(t.balance>0&&!$('billParty').value&&!$('customerName').value.trim()&&$('docType').value==='sale'&&
   !confirm('Balance '+inr(t.balance)+' will be Walk-in udhar. Select customer name for proper udhar tracking. Continue?'))return;
- const payload={doc_type:$('docType').value,party_id:$('billParty').value?+$('billParty').value:null,
+ const partyId=await ensureBillParty();
+ const payload={doc_type:$('docType').value,party_id:partyId,
   is_gst:$('isGst').checked,discount_paise:t.overallDiscount,paid_paise:t.paid,method:$('payMethod').value,
   place_of_supply:biz.state_code||'17',
   items:[...cart.values()].map(x=>({product_id:x.p.id,description:x.p.name,hsn:x.p.hsn,qty:x.qty,rate_paise:x.rate,discount_paise:x.discountPaise||0,gst_rate:x.gstRate??x.p.gst_rate??0}))};
@@ -838,7 +862,8 @@ async function syncPending(){let q=JSON.parse(localStorage.getItem('bbk-pending'
  alert(left.length?left.length+' bill(s) still pending':'All offline bills synced ✅')}
 function billRow(i){const party=parties.find(p=>p.id===i.party_id);
  return `<div class="row"><div class="grow"><b>${esc(i.number)}</b> <span class="badge blueb">${esc(i.doc_type)}</span><br>
- <small class="muted">${i.date} · ${party?esc(party.name):'Walk-in'} · ${i.status} · Balance ${inr(i.total_paise-i.paid_paise)}</small></div>
+ <small class="muted">${i.date} · ${party?esc(party.name):'Walk-in'}${party?.phone?' · 📞 '+esc(party.phone):''}${party?.address?'<br>📍 '+esc(party.address):''}<br>
+ ${i.status} · Paid ${inr(i.paid_paise)} · <b class="${i.total_paise>i.paid_paise?'red':'green'}">Left to pay: ${inr(Math.max(0,i.total_paise-i.paid_paise))}</b></small></div>
  <div style="text-align:right"><b>${inr(i.total_paise)}</b><br>
  ${i.status!=='paid'&&i.status!=='cancelled'?`<button class="smallbtn greenb" onclick="payBill(${i.id},${i.total_paise},${i.paid_paise})">Pay</button>`:''}
  ${i.status!=='cancelled'?`<button class="smallbtn" style="background:#fff3cd;color:#8a5a00" onclick="editInvoice(${i.id})">✏️ Edit ${esc(i.doc_type)}</button>`:''}
@@ -1031,7 +1056,7 @@ async function sharePdfBill(id){try{const{inv,party,file}=await invoicePdfFile(i
  catch(e){if(e.name!=='AbortError')alert(e.message)}}
 async function editInvoice(id){try{const inv=await api('/invoices/'+id);
  editingInvoiceId=id;$('docType').value=['sale','purchase','estimate'].includes(inv.doc_type)?inv.doc_type:'sale';
- fillPartySelect();$('billParty').value=inv.party_id||'';cart.clear();
+ fillPartySelect();$('billParty').value=inv.party_id||'';fillCustomerFields();cart.clear();
  for(const item of inv.items){let p=products.find(x=>x.id===item.product_id);
   if(!p)p={id:item.product_id||('old-'+item.id),name:item.description,hsn:item.hsn,gst_rate:item.gst_rate,
    sale_price_paise:item.rate_paise,purchase_price_paise:item.rate_paise,stock:0,unit:'pcs'};
@@ -1049,7 +1074,7 @@ async function askBBKAI(question){const q=(question||$('aiQuestion').value||'').
  try{
   [parties,invoices]=await Promise.all([api('/parties'),api('/invoices')]);
   const low=products.filter(p=>p.stock<=(p.min_stock||0)).sort((a,b)=>a.stock-b.stock);
-  const dues=parties.filter(p=>p.receivable_paise>0).map(p=>({id:p.id,name:p.name,phone:p.phone,receivable_paise:p.receivable_paise}));
+  const dues=parties.filter(p=>p.receivable_paise>0).map(p=>({id:p.id,name:p.name,phone:p.phone,address:p.address,receivable_paise:p.receivable_paise}));
   const walkIn=invoices.filter(i=>i.doc_type==='sale'&&!i.party_id&&['open','partial'].includes(i.status)&&i.total_paise>i.paid_paise);
   if(walkIn.length)dues.push({id:0,name:'Walk-in customer ('+walkIn.map(i=>i.number).join(', ')+')',phone:'',
    receivable_paise:walkIn.reduce((sum,i)=>sum+i.total_paise-i.paid_paise,0)});
@@ -1095,7 +1120,7 @@ async function askBBKAI(question){const q=(question||$('aiQuestion').value||'').
     :'✅ No low-stock items. Stock looks good.';
   }else if(q.includes('udhar')||q.includes('due')||q.includes('collect')||q.includes('baki')){
    html=dues.length?`<b>💰 Total udhar to collect: ${inr(dues.reduce((s,p)=>s+p.receivable_paise,0))}</b><br>`+
-    dues.slice(0,10).map(p=>`• ${esc(p.name)}: <b>${inr(p.receivable_paise)}</b> ${p.phone?`<button class="smallbtn greenb" onclick="remindParty(${p.id})">WhatsApp</button>`:''}`).join('<br>')
+    dues.slice(0,10).map(p=>`• ${esc(p.name)}${p.phone?' · 📞 '+esc(p.phone):''}${p.address?'<br>&nbsp;&nbsp;📍 '+esc(p.address):''}<br>&nbsp;&nbsp;<b>Left to pay: ${inr(p.receivable_paise)}</b> ${p.phone?`<button class="smallbtn greenb" onclick="remindParty(${p.id})">WhatsApp</button>`:''}`).join('<br>')
     :'✅ No customer udhar pending. Udhar shows when sale bill paid amount is less than total, or customer opening balance is added.';
    if(payables.length)html+=`<br><br><b>Supplier payables: ${inr(payables.reduce((s,p)=>s+p.payable_paise,0))}</b><br>`+
     payables.slice(0,5).map(p=>`• ${esc(p.name)}: ${inr(p.payable_paise)}`).join('<br>');
