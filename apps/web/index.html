@@ -138,8 +138,8 @@ body.darkbbk{background:#101827;color:#eef3ff}body.darkbbk .card{background:#1a2
 <option value="24">Gujarat (24)</option><option value="08">Rajasthan (08)</option>
 </select><input value="India" readonly aria-label="Country"></div>
 </div>
-<input id="email" placeholder="Email or mobile number">
-<input id="pass" type="password" placeholder="Password" onkeydown="if(event.key==='Enter')login()">
+<input id="email" autocomplete="username" placeholder="Email or mobile number">
+<input id="pass" type="password" autocomplete="current-password" placeholder="Password" onkeydown="if(event.key==='Enter')login()">
 <button id="createBtn" class="btn hidden" onclick="register()">Create Account</button>
 <button id="loginBtn" class="btn btn2" onclick="login()">🔐 Login</button>
 <label class="muted"><input id="showPass" type="checkbox" style="width:auto" onchange="$('pass').type=this.checked?'text':'password'"> Show password</label>
@@ -551,7 +551,12 @@ function idbToken(mode,val){return new Promise(res=>{try{
  r.onerror=()=>res('')}catch(e){res('')}})}
 function saveToken(t){token=t;try{localStorage.setItem('bbk-token',t)}catch(e){}
  document.cookie='bbk-token='+encodeURIComponent(t)+';max-age=31536000;path=/;SameSite=Lax;Secure';
- idbToken('set',t)}
+ idbToken('set',t);
+ try{const em=document.getElementById('email')?.value?.trim();
+  const pw=document.getElementById('pass')?.value;
+  if(em&&pw&&window.PasswordCredential&&navigator.credentials)
+   navigator.credentials.store(new PasswordCredential({id:em,password:pw,name:em})).catch(()=>{});
+ }catch(e){}}
 let biz=null,dash=null,products=[],invoices=[],parties=[],expenses=[],cart=new Map(),editingId=null,lastInvoice=null,editingInvoiceId=null,signatureImage='',signatureWidth=600,signatureHeight=200,selectedSaleItem=null,signatureDirty=false;
 let owner=sessionStorage.getItem('bbk-owner')==='1';
 const $=id=>document.getElementById(id);
@@ -1973,5 +1978,12 @@ async function openSavedLogin(tries=0){
 }
 (async()=>{if(!token){token=await idbToken('get');
  if(token){saveToken(token);$('auth').classList.add('hidden');$('opening').classList.remove('hidden')}}
- if(token)openSavedLogin()})();
+ if(token)openSavedLogin();
+ else if(navigator.credentials&&window.PasswordCredential){
+  try{const c=await navigator.credentials.get({password:true,mediation:'silent'});
+   if(c&&c.id&&c.password){$('auth').classList.add('hidden');$('opening').classList.remove('hidden');
+    const d=await api('/auth/login-or-create','POST',{identifier:c.id,password:c.password});
+    localStorage.setItem('bbk-login-id',c.id);saveToken(d.token);await show()}
+  }catch(e){$('opening').classList.add('hidden');$('auth').classList.remove('hidden')}
+ }})();
 </script></body></html>
