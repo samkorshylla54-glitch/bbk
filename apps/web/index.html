@@ -217,7 +217,7 @@ input[type=color]{height:42px;padding:4px}
 <div class="two"><select id="reminderDays"><option value="1" selected>Every 1 day</option><option value="3">Every 3 days</option>
 <option value="7">Every 7 days</option><option value="15">Every 15 days</option><option value="30">Every 30 days</option></select>
 <input id="reminderMin" type="number" placeholder="Minimum due ₹"></div>
-<textarea id="reminderTemplate" placeholder="Message: Namaste {name}, your credit balance with {shop} is {amount}. Please pay when possible. Thank you!"></textarea>
+<textarea id="reminderTemplate" placeholder="Message: Namaste {name}, your credit balance with {shop} is {amount} ({amountWords}). Please pay when possible. Thank you!"></textarea>
 <p id="reminderStatus" class="muted"></p>
 <button class="btn btn2" onclick="saveReminderSettings()">Save Automatic Reminder</button>
 <button class="btn btn3" onclick="sendCreditReminders()">📩 Send to Credit Customers Now</button>
@@ -699,8 +699,8 @@ function amountWords(num){num=Math.round(num);if(!num)return'Zero Rupees Only';
  return out.trim()+' Rupees Only'}
 function asciiHexPdf(bytes){let hex='';for(const b of bytes)hex+=b.toString(16).padStart(2,'0');
  return hex.match(/.{1,80}/g).join('\n')+'>'}
-function makeInvoicePdf(inv,party){
- const st=parseInvoiceStyle();const sizes={A4:[595,842],A5:[420,595],'80mm':[226,640]};
+function makeInvoicePdf(inv,party,styleOverride={}){
+ const st={...parseInvoiceStyle(),...styleOverride};const sizes={A4:[595,842],A5:[420,595],'80mm':[226,640]};
  const[W,H]=sizes[st.paper]||sizes.A4;const thermal=st.paper==='80mm'||st.theme==='thermal';
  const margin=thermal?14:38;const right=W-margin;const accent=hexRgb(st.accent);
  const pages=[];let cmds=[];let y=H-margin;
@@ -1021,8 +1021,9 @@ async function sendCreditReminders(auto=false){try{await saveReminderSettingsSil
   `Automatic message sent to ${d.sent} credit customer(s). Failed ${d.failed}.`:
   `${d.queued} credit customer message(s) ready. Tap WhatsApp for each customer to send.`;
  $('reminderQueue').innerHTML=d.results.length?d.results.map(r=>`<div class="row">
-  <div class="grow"><b>${esc(r.name)}</b><br><small class="muted">${inr(r.amountPaise)} · ${r.status}</small></div>
-  ${r.status==='queued'?`<button class="smallbtn greenb" onclick="openReminder(${r.partyId})">WhatsApp</button>`:'✅'}</div>`).join('')
+  <div class="grow"><b>${esc(r.name)}</b><br><small class="muted">${inr(r.amountPaise)} · ${esc(r.amountWords||'')} · ${r.status}</small></div>
+  ${r.status==='queued'?`<button class="smallbtn greenb" onclick="openReminder(${r.partyId})">Message</button>
+  <button class="smallbtn" onclick="shareCreditPdf(${r.partyId})">WA PDF</button>`:'✅'}</div>`).join('')
   :'<p class="muted">No credit customer due with phone number.</p>';
  if(!auto)alert(d.provider?`Message sent to ${d.sent} credit customer(s) ✅`:
   `${d.queued} credit customer message(s) ready. Tap WhatsApp button to send.`);
@@ -1031,6 +1032,25 @@ async function saveReminderSettingsSilent(){const d=await api('/reminders/settin
  enabled:$('reminderEnabled').checked,everyDays:+$('reminderDays').value,
  minDueRupees:+$('reminderMin').value||0,template:$('reminderTemplate').value.trim(),
  lastAutoAt:reminderSettings?.lastAutoAt||null});reminderSettings=d.settings}
+
+async function shareCreditPdf(id){try{const r=reminderQueue.find(x=>x.partyId===id);
+ const ledger=await api('/parties/'+id+'/ledger');const party=ledger.party;
+ const dueBills=ledger.invoices.filter(i=>i.doc_type==='sale'&&i.total_paise>i.paid_paise);
+ const items=dueBills.length?dueBills.map(i=>({description:'Bill '+i.number+' ('+i.date+')',hsn:'',qty:1,
+  rate_paise:i.total_paise-i.paid_paise,amount_paise:i.total_paise-i.paid_paise}))
+  :[{description:'Credit balance due',hsn:'',qty:1,rate_paise:r.amountPaise,amount_paise:r.amountPaise}];
+ const inv={doc_type:'sale',number:'Credit-'+id,date:new Date().toISOString().slice(0,10),party_id:id,
+  items,subtotal_paise:r.amountPaise,discount_paise:0,cgst_paise:0,sgst_paise:0,igst_paise:0,
+  total_paise:r.amountPaise,paid_paise:0};
+ const file=new File([makeInvoicePdf(inv,party,{title:'Credit Statement',showWords:true})],
+  'Credit_'+party.name.replace(/[^A-Za-z0-9]+/g,'_')+'.pdf',{type:'application/pdf'});
+ const text=r.text;
+ if(navigator.canShare&&navigator.canShare({files:[file]})){
+  await navigator.share({files:[file],title:file.name,text});return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+ alert('Credit PDF downloaded. Open WhatsApp and attach '+file.name+' to send to '+party.name+'.');
+ }catch(e){if(e.name!=='AbortError')alert(e.message)}}
 function openReminder(id){const r=reminderQueue.find(x=>x.partyId===id);if(r)window.open(r.whatsappUrl,'_blank')}
 function renderExpenses(){$('expenses').innerHTML=expenses.length?expenses.slice(0,15).map(e=>
  `<div class="row"><div><b>${esc(e.category)}</b><br><small class="muted">${e.date} · ${esc(e.method||'Cash')} ${esc(e.note||'')}</small></div><b class="red">${inr(e.amount_paise)}</b></div>`).join('')
