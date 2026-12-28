@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: bbk
+    runtime: node
+    plan: free
+    buildCommand: echo "no build needed"
+    startCommand: node apps/api/server.mjs
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
+      - key: NODE_VERSION
+        value: "24"
