@@ -215,6 +215,11 @@ input[type=color]{height:42px;padding:4px}
 <div class="three"><input id="discount" type="number" placeholder="Discount ₹" oninput="renderCart()">
 <select id="payMethod"><option>Cash</option><option>UPI</option><option>Bank</option><option>Card</option><option>Udhar</option></select>
 <input id="billPaid" type="number" placeholder="Paid ₹ (blank=full)" oninput="renderCart()"></div>
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:6px 0">
+<button class="smallbtn greenb" onclick="setPaidMode('full')">Full Paid</button>
+<button class="smallbtn" style="background:#fff3cd;color:#8a5a00" onclick="setPaidMode('half')">Half Paid</button>
+<button class="smallbtn redb" onclick="setPaidMode('udhar')">Full Udhar</button></div>
+<p class="muted">Half Paid = customer gives half now, balance becomes udhar. Select customer name for udhar.</p>
 <label class="muted"><input id="isGst" type="checkbox" checked style="width:auto" onchange="renderCart()"> GST bill</label>
 <div class="totalbox" id="billTotals"></div>
 <button class="btn" id="saveBillBtn" onclick="makeBill()">Save Bill</button>
@@ -782,6 +787,13 @@ function cartTotals(){let sub=0,tax=0,itemDiscount=0;cart.forEach(x=>{const line
  const discount=Math.min(sub-itemDiscount,paise($('discount').value))+itemDiscount;const total=sub-discount+tax;
  const paid=$('docType').value==='estimate'?0:($('billPaid').value===''?total:paise($('billPaid').value));
  return{sub,tax,discount,overallDiscount:discount-itemDiscount,total,paid,balance:total-paid}}
+
+function setPaidMode(mode){const t=cartTotals();
+ if(mode==='full')$('billPaid').value='';
+ else if(mode==='half')$('billPaid').value=(Math.round(t.total/2)/100);
+ else $('billPaid').value=0;
+ if(mode!=='full')$('payMethod').value='Cash';
+ renderCart()}
 function renderCart(){
  $('cart').innerHTML=cart.size?[...cart.values()].map(x=>`<div class="cartrow">
  <div><b>${esc(x.p.name)}</b><br><small class="muted">${inr(x.rate)} × ${x.qty} ${esc(x.unit||x.p.unit||'pcs')}${x.discountPaise?' · Disc '+inr(x.discountPaise):''}${x.gstRate?' · GST '+x.gstRate+'%':''}</small></div>
@@ -797,6 +809,8 @@ function renderTotals(){const t=cartTotals();
  <div class="row"><span>Balance</span><b class="${t.balance>0?'red':'green'}">${inr(t.balance)}</b></div>`}
 async function makeBill(){if(!cart.size)return alert('Add at least one item');
  const t=cartTotals();
+ if(t.balance>0&&!$('billParty').value&&$('docType').value==='sale'&&
+  !confirm('Balance '+inr(t.balance)+' will be Walk-in udhar. Select customer name for proper udhar tracking. Continue?'))return;
  const payload={doc_type:$('docType').value,party_id:$('billParty').value?+$('billParty').value:null,
   is_gst:$('isGst').checked,discount_paise:t.overallDiscount,paid_paise:t.paid,method:$('payMethod').value,
   place_of_supply:biz.state_code||'17',
