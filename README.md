@@ -25,6 +25,7 @@ preparation, WhatsApp sharing, print invoices, CSV export and backup.
 - **BBK AI:** ask what the shop needs, low-stock reorder quantity/cost, udhar
   collection list, profit (owner only), GST, expenses and sales.
 - **Owner code:** owner can change the PIN, or reset it with account password.
+- **Owner recovery code:** owner can generate a one-time recovery code in More → Owner Code and reset a forgotten password without email/SMS. Code is hashed, shown once, and invalidated after use.
 - **Forgot password OTP:** reset by registered email or mobile number. OTP is
   6 digits, hashed in DB, expires in 10 minutes, max 5 wrong attempts and
   3 requests/hour. Delivery needs provider keys in Render Environment:
