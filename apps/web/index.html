@@ -296,7 +296,7 @@ input[type=color]{height:42px;padding:4px}
 <button class="menurow" onclick="toggleSubmenu('utilitiesSub')"><span class="mi">🧰</span><span class="grow">Utilities</span><span class="chev">⌄</span></button>
 <div id="utilitiesSub" class="submenu hidden">
 <button onclick="go('billing');scanBarcode('billing')">📷 Barcode Scanner</button>
-<button onclick="document.getElementById('invoiceStyleCard').scrollIntoView({behavior:'smooth'})">🎨 Invoice Style & Signature</button>
+<button onclick="openProfile();profileTab('business');setTimeout(()=>document.getElementById('invoiceStyleCard').scrollIntoView({behavior:'smooth'}),150)">🎨 Invoice Style & Signature</button>
 <button onclick="openBusinessCard()">💳 Business Card Design & Print</button>
 <button onclick="go('parties')">📩 Credit Customer Reminder</button>
 <button onclick="installBBK()">📱 Install BBK App</button>
@@ -316,7 +316,7 @@ input[type=color]{height:42px;padding:4px}
 </div>
 <div class="card"><h3>App Version</h3><p class="muted">BBK 1.0</p></div>
 
-<div class="card"><h3>👤 Business Profile</h3><div id="profileSummary"></div>
+<div class="card hidden" id="profileSummaryCard"><h3>👤 Business Profile</h3><div id="profileSummary"></div>
 <button class="btn btn2" onclick="openProfile()">✏️ Add / Edit Profile</button></div>
 <div class="card" id="expenseCard"><h3>💸 Expenses</h3>
 <div class="two"><input id="expCat" placeholder="Category (Rent, Petrol, Tea)"><input id="expAmt" type="number" placeholder="Amount ₹"></div>
@@ -1419,7 +1419,7 @@ function uploadProfileLogo(input){const file=input.files?.[0];if(!file)return;
   profileLogo=c.toDataURL('image/jpeg',0.85);fillProfileModal();
   $('profileLogoBox').innerHTML=`<img src="${profileLogo}" alt="Business logo"><input id="profileLogoFile" type="file" accept="image/*" class="hidden" onchange="uploadProfileLogo(this)">`};
   img.src=reader.result};reader.readAsDataURL(file)}
-function changeProfileSignature(){closeProfile();go('more');
+function changeProfileSignature(){profileTab('business');
  setTimeout(()=>$('signaturePad').scrollIntoView({behavior:'smooth'}),100)}
 function removeProfileSignature(){removeSignature();fillProfileModal()}
 function closeProfile(){$('profileModal').classList.add('hidden')}
@@ -1468,6 +1468,10 @@ async function saveSettings(){
  state_code:$('setState').value||'17',invoice_prefix:$('setPrefix').value||'INV-',
  allow_credit_sale:$('setCredit').checked,allow_negative_stock:$('setNegative').checked,invoice_style:readInvoiceStyle(),phone2:biz.phone2,description:biz.description,logo:biz.logo});
  $('shop').textContent=biz.name;updateShopLogo();fillSettings();renderProfileBox();await savePhoneBackup();alert('Profile saved ✅')}catch(e){alert(e.message)}}
+(function(){const target=$('profileBusiness');
+ const settings=$('profileSettings'),invoice=$('invoiceStyleCard');
+ if(target&&settings)target.appendChild(settings);
+ if(target&&invoice)target.appendChild(invoice)})();
 applyMode();if(localStorage.getItem('bbk-login-id'))$('email').value=localStorage.getItem('bbk-login-id');
 if(token)show().catch(e=>{if(e.status===401){token='';localStorage.removeItem('bbk-token')}
  else $('msg').textContent=e.message});
