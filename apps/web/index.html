@@ -195,6 +195,8 @@ input[type=color]{height:42px;padding:4px}
 </div>
 
 <div class="view" id="view-more">
+<div class="card"><h3>👤 Business Profile</h3><div id="profileSummary"></div>
+<button class="btn btn2" onclick="document.getElementById('profileSettings').scrollIntoView({behavior:'smooth'})">✏️ Add / Edit Profile</button></div>
 <div class="card" id="expenseCard"><h3>💸 Expenses</h3>
 <div class="two"><input id="expCat" placeholder="Category (Rent, Petrol, Tea)"><input id="expAmt" type="number" placeholder="Amount ₹"></div>
 <div class="two"><select id="expMethod"><option>Cash</option><option>UPI</option><option>Bank</option><option>Card</option></select>
@@ -210,13 +212,13 @@ input[type=color]{height:42px;padding:4px}
 <p id="backupStatus" class="muted"></p>
 <pre id="report"></pre></div>
 
-<div class="card"><h3>🏪 Business Profile / Settings</h3><p class="muted">Business name, phone, address, GSTIN and UPI ID print on invoice PDF.</p>
+<div class="card" id="profileSettings"><h3>🏪 Add Business Profile</h3><p class="muted">Business name, phone, address, GSTIN and UPI ID print on invoice PDF.</p>
 <input id="setName" placeholder="Business name"><input id="setPhone" placeholder="Phone / WhatsApp">
 <input id="setAddress" placeholder="Address"><div class="two"><input id="setGstin" placeholder="GSTIN"><input id="setUpi" placeholder="UPI ID"></div>
 <div class="two"><input id="setState" placeholder="State code (Meghalaya 17)"><input id="setPrefix" placeholder="Bill prefix (INV-)"></div>
 <label class="muted"><input id="setCredit" type="checkbox" style="width:auto"> Allow udhar / credit sale</label><br>
 <label class="muted"><input id="setNegative" type="checkbox" style="width:auto"> Allow billing without stock</label>
-<button class="btn btn2" onclick="saveSettings()">Save Settings</button></div>
+<button class="btn" onclick="saveSettings()">Save Profile</button></div>
 
 <div class="card" id="invoiceStyleCard"><h3>🎨 Invoice Style & PDF</h3>
 <p class="muted">Edit your invoice like Vyapar themes. This style is used for PDF, WhatsApp PDF and print.</p>
@@ -924,14 +926,26 @@ function exportCsv(kind){let rows;
  download('bbk-'+kind+'.csv',rows.map(r=>r.map(csvCell).join(',')).join('\n'),'text/csv')}
 async function downloadBackup(){try{const d=await api('/backup');download('bbk-backup.json',JSON.stringify(d,null,2),'application/json')}
  catch(e){alert(e.message)}}
-function fillSettings(){$('setName').value=biz.name||'';$('setPhone').value=biz.phone||'';$('setAddress').value=biz.address||'';
+
+function renderProfileSummary(){if(!biz)return;
+ const row=(k,v)=>`<div class="row"><span class="muted">${k}</span><b style="text-align:right">${esc(v||'Not added')}</b></div>`;
+ $('profileSummary').innerHTML=
+  row('Business Name',biz.name)+row('Phone / WhatsApp',biz.phone)+
+  row('Email',biz.email)+row('Address',biz.address)+
+  row('GSTIN',biz.gstin)+row('UPI ID',biz.upi_id)+
+  row('State Code',biz.state_code)}
+function fillSettings(){renderProfileSummary();$('setName').value=biz.name||'';$('setPhone').value=biz.phone||'';$('setAddress').value=biz.address||'';
  $('setGstin').value=biz.gstin||'';$('setUpi').value=biz.upi_id||'';$('setState').value=biz.state_code||'17';
  $('setPrefix').value=biz.invoice_prefix||'INV-';$('setCredit').checked=!!biz.allow_credit_sale;$('setNegative').checked=!!biz.allow_negative_stock;fillInvoiceStyle()}
-async function saveSettings(){try{biz=await api('/business','PUT',{name:$('setName').value,phone:$('setPhone').value,
+async function saveSettings(){
+ if(!$('setName').value.trim())return alert('Enter business name');
+ if($('setPhone').value.replace(/\D/g,'').slice(-10).length!==10)return alert('Enter 10-digit phone / WhatsApp number');
+ if(!$('setAddress').value.trim())return alert('Enter business address');
+ try{biz=await api('/business','PUT',{name:$('setName').value,phone:$('setPhone').value,
  address:$('setAddress').value,email:biz.email,gstin:$('setGstin').value,upi_id:$('setUpi').value,
  state_code:$('setState').value||'17',invoice_prefix:$('setPrefix').value||'INV-',
  allow_credit_sale:$('setCredit').checked,allow_negative_stock:$('setNegative').checked,invoice_style:readInvoiceStyle()});
- $('shop').textContent=biz.name;alert('Settings saved ✅')}catch(e){alert(e.message)}}
+ $('shop').textContent=biz.name;fillSettings();renderProfileBox();await savePhoneBackup();alert('Profile saved ✅')}catch(e){alert(e.message)}}
 applyMode();if(localStorage.getItem('bbk-login-id'))$('email').value=localStorage.getItem('bbk-login-id');
 if(token)show().catch(e=>{if(e.status===401){token='';localStorage.removeItem('bbk-token')}
  else $('msg').textContent=e.message});
