@@ -250,7 +250,7 @@ http.createServer(async (req, res) => {
           const user=db.prepare('INSERT INTO users(business_id,name,email,password_hash,role) VALUES(?,?,?,?,?)')
            .run(biz.lastInsertRowid,'Owner',email,hash('bbk-auto-owner'),'owner');
           for(const a of [['Cash','cash'],['Bank','bank'],['Sales','income'],['Purchases','expense'],['Expenses','expense']])
-           db.prepare('INSERT INTO accounts(business_id,name,type) VALUES(?,?,?)').run(biz.lastInsertRowid,a[0],a[1]);
+           db.prepare('INSERT INTO accounts(business_id,name,kind) VALUES(?,?,?)').run(biz.lastInsertRowid,a[0],a[1]);
           db.exec('COMMIT');
           existing=db.prepare('SELECT * FROM users WHERE id=?').get(user.lastInsertRowid);
         }catch(e){db.exec('ROLLBACK');return send(res,500,{error:e.message})}
@@ -273,7 +273,7 @@ http.createServer(async (req, res) => {
         const user=db.prepare('INSERT INTO users(business_id,name,email,password_hash,role) VALUES(?,?,?,?,?)')
          .run(biz.lastInsertRowid,'Owner',email,hash(b.password),'owner');
         for(const a of [['Cash','cash'],['Bank','bank'],['Sales','income'],['Purchases','expense'],['Expenses','expense']])
-         db.prepare('INSERT INTO accounts(business_id,name,type) VALUES(?,?,?)').run(biz.lastInsertRowid,a[0],a[1]);
+         db.prepare('INSERT INTO accounts(business_id,name,kind) VALUES(?,?,?)').run(biz.lastInsertRowid,a[0],a[1]);
         db.exec('COMMIT');
         const u=db.prepare('SELECT * FROM users WHERE id=?').get(user.lastInsertRowid);
         return send(res,200,{token:token(u),role:u.role,created:true});
@@ -297,7 +297,7 @@ http.createServer(async (req, res) => {
         const user=db.prepare('INSERT INTO users(business_id,name,email,phone,password_hash,role) VALUES(?,?,?,?,?,?)')
          .run(biz.lastInsertRowid,acct.name||bizx.name||'Owner',email,phone||null,acct.password_hash,acct.role||'owner');
         for(const a of [['Cash','cash'],['Bank','bank'],['Sales','income'],['Purchases','expense'],['Expenses','expense']])
-         db.prepare('INSERT INTO accounts(business_id,name,type) VALUES(?,?,?)').run(biz.lastInsertRowid,a[0],a[1]);
+         db.prepare('INSERT INTO accounts(business_id,name,kind) VALUES(?,?,?)').run(biz.lastInsertRowid,a[0],a[1]);
         db.exec('COMMIT');
         const u=db.prepare('SELECT * FROM users WHERE id=?').get(user.lastInsertRowid);
         return send(res,200,{token:token(u),role:u.role,restored:true});
