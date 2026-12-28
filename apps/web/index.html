@@ -185,7 +185,7 @@ input[type=color]{height:42px;padding:4px}
 <button class="smallbtn" onclick="askBBKAI('gst')">GST</button>
 <button class="smallbtn" onclick="askBBKAI('expenses')">Expenses</button>
 <button class="smallbtn" onclick="askBBKAI('today sale')">Today sale</button></div>
-<div class="two"><input id="aiQuestion" placeholder="Ask: low stock, udhar, profit, GST...">
+<div class="two"><input id="aiQuestion" placeholder="Ask: udhar, or Raju gave half, or Raju paid 500">
 <button class="btn btn2" style="margin-top:4px" onclick="askBBKAI()">Ask AI</button></div>
 <div id="aiAnswer" class="aianswer">Tap “What shop needs?” for low stock, udhar and urgent actions.</div></div>
 <div class="grid" id="dash"></div>
@@ -1042,7 +1042,37 @@ async function askBBKAI(question){const q=(question||$('aiQuestion').value||'').
   dues.sort((a,b)=>b.receivable_paise-a.receivable_paise);
   const payables=parties.filter(p=>p.payable_paise>0).sort((a,b)=>b.payable_paise-a.payable_paise);
   let html='';
-  if((q.includes('low')||q.includes('stock')||q.includes('reorder')||q.includes('purchase'))&&!q.includes('udhar')){
+
+  if((q.includes('paid')||q.includes('gave')||q.includes('give')||q.includes('half')||q.includes('payment'))&&
+     !q.includes('udhar due')){
+   const party=parties.find(p=>q.includes(p.name.toLowerCase()))||
+    parties.find(p=>p.name.toLowerCase().split(/\s+/).some(w=>w.length>2&&q.includes(w)));
+   if(!party)html='Tell AI like this:<br><b>Raju gave half</b><br><b>Raju paid 500</b><br>First add customer in Parties and select customer in sale bill.';
+   else{
+    const open=invoices.filter(i=>i.party_id===party.id&&i.doc_type==='sale'&&
+     ['open','partial'].includes(i.status)&&i.total_paise>i.paid_paise)
+     .sort((a,b)=>a.id-b.id);
+    const due=open.reduce((sum,i)=>sum+i.total_paise-i.paid_paise,0);
+    if(!open.length||due<=0)html=`✅ ${esc(party.name)} has no udhar bill pending.`;
+    else{
+     const num=q.match(/(\d+(?:\.\d+)?)/);
+     let amount=q.includes('half')?Math.round(due/2):(num?paise(num[1]):0);
+     if(!amount)html=`${esc(party.name)} udhar is <b>${inr(due)}</b>. Tell AI:<br><b>${esc(party.name)} gave half</b> or <b>${esc(party.name)} paid 500</b>`;
+     else{
+      amount=Math.min(amount,due);
+      if(confirm(`${party.name} paid ${inr(amount)}?\nUdhar before: ${inr(due)}\nBalance after: ${inr(due-amount)}`)){
+       let left=amount;
+       for(const inv of open){if(left<=0)break;
+        const pay=Math.min(left,inv.total_paise-inv.paid_paise);
+        await api('/invoices/'+inv.id+'/pay','POST',{amount_paise:pay,method:q.includes('upi')?'UPI':'Cash'});
+        left-=pay}
+       await show();
+       html=`✅ <b>${esc(party.name)} paid ${inr(amount)}</b><br>Udhar before: ${inr(due)}<br><b>Balance udhar: ${inr(due-amount)}</b>`;
+      }else html='Payment not saved.';
+     }
+    }
+   }
+  }else if((q.includes('low')||q.includes('stock')||q.includes('reorder')||q.includes('purchase'))&&!q.includes('udhar')){
    html=low.length?`<b>⚠️ ${low.length} item(s) need purchase</b><br>`+low.map(p=>{
     const need=reorderNeed(p);const cost=need*(p.purchase_price_paise||0);
     return `• ${esc(p.name)}: stock ${p.stock}, order <b>${need} ${esc(p.unit||'pcs')}</b>${owner&&cost?' · approx '+inr(cost):' · purchase cost 🔒 Owner'}`}).join('<br>')+
