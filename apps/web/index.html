@@ -300,6 +300,42 @@ input[type=color]{height:42px;padding:4px}
 </div>
 </section></main>
 
+
+<div id="saleItemModal" class="sale-modal hidden">
+<div class="sale-head"><button onclick="closeSaleItemModal()" aria-label="Back">←</button>
+<span id="saleModalTitle">Add Items to Sale</span></div>
+<div class="sale-body">
+<div class="field"><label>Item Name</label>
+<input id="saleItemName" placeholder="Type item name" oninput="renderSavedItems()"></div>
+<div id="savedItemsBox" class="savedbox"></div>
+<div id="saleItemForm" class="hidden">
+<div class="field"><label>Quantity</label>
+<input id="saleQty" type="number" inputmode="decimal" value="1" oninput="calcSaleItem()"></div>
+<div class="field"><label>Unit</label><select id="saleUnit">
+<option value="">Unit</option><option value="pcs">pcs</option><option value="set">set</option>
+<option value="kg">kg</option><option value="litre">litre</option><option value="metre">metre</option>
+<option value="box">box</option></select></div>
+<div class="field"><label>Rate (Price/Unit)</label>
+<input id="saleRate" type="number" inputmode="decimal" oninput="calcSaleItem()"></div>
+<div class="field"><label>Tax</label><select id="saleTaxType" onchange="calcSaleItem()">
+<option value="without">Without Tax</option><option value="with">With Tax</option></select></div>
+<div class="totals"><h4>Totals & Taxes</h4>
+<div class="trow"><span>Subtotal<br><small class="muted">(Rate x Qty)</small></span><span></span>
+<b class="amt">₹ <span id="saleSubtotal">0.00</span></b></div>
+<div class="trow"><span>Discount</span>
+<div class="discwrap"><input id="saleDiscPct" type="number" inputmode="decimal" value="0" oninput="saleDiscountChanged('pct')"><span>%</span></div>
+<div class="rupeewrap"><span>₹</span><input id="saleDiscAmt" type="number" inputmode="decimal" value="0.00" oninput="saleDiscountChanged('amt')"></div></div>
+<div class="trow"><span>Tax</span><select id="saleTaxPct" onchange="calcSaleItem()">
+<option value="0">None</option><option value="5">5%</option><option value="12">12%</option>
+<option value="18">18%</option><option value="28">28%</option></select>
+<div class="rupeewrap"><span>₹</span><input id="saleTaxAmt" readonly value="0.00"></div></div>
+<div class="trow"><b>Total Amount</b><span></span><b class="amt">₹ <span id="saleTotal">0.00</span></b></div>
+</div>
+<div class="two" style="position:sticky;bottom:0;background:#fff;padding:12px 0">
+<button class="btn ghost" onclick="saveSaleItem(true)">Save & New</button>
+<button class="btn" onclick="saveSaleItem(false)">Save</button></div>
+</div></div></div>
+
 <nav id="bottomNav" class="hidden">
 <button data-nav="home" class="on" onclick="go('home')"><span>🏠</span>Home</button>
 <button data-nav="dashboard" onclick="go('dashboard')"><span>📊</span>Dashboard</button>
