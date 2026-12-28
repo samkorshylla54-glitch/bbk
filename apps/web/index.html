@@ -170,7 +170,7 @@ input[type=color]{height:42px;padding:4px}
 <button onclick="startBill('sale')"><span>🧾</span>Sale</button>
 <button onclick="startBill('purchase')"><span>🛒</span>Purchase</button>
 <button onclick="go('billing')"><span>💰</span>Payment</button>
-<button onclick="go('more');setTimeout(()=>$('expenseCard').scrollIntoView(),50)"><span>💸</span>Expense</button>
+<button onclick="openExpenses()"><span>💸</span>Expense</button>
 <button onclick="go('items')"><span>📦</span>Items</button>
 <button onclick="go('parties')"><span>👥</span>Parties</button>
 <button onclick="startBill('estimate')"><span>📝</span>Estimate</button>
@@ -273,7 +273,7 @@ input[type=color]{height:42px;padding:4px}
 <button onclick="startBill('purchase')">🛒 New Purchase Bill</button>
 <button onclick="go('billing');$('billSearch').value='purchase';renderBills()">📋 Purchase Bills</button>
 <button onclick="go('items')">📦 Items & Stock</button></div>
-<button class="menurow" onclick="document.getElementById('expenseCard').scrollIntoView({behavior:'smooth'})"><span class="mi">👛</span><span class="grow">Expenses</span><span class="chev">›</span></button>
+<button class="menurow" onclick="openExpenses()"><span class="mi">👛</span><span class="grow">Expenses</span><span class="chev">›</span></button>
 <button class="menurow" onclick="reports();document.getElementById('report').scrollIntoView({behavior:'smooth'})"><span class="mi">📋</span><span class="grow">Reports</span><span class="chev">›</span></button>
 <button class="menurow" onclick="shareBBK()"><span class="mi">🌐</span><span class="grow">BBK Network</span><span class="chev">›</span></button>
 </div>
@@ -490,6 +490,11 @@ input[type=color]{height:42px;padding:4px}
 <button class="btn ghost" onclick="printBusinessCard()">🖨 Print Business Card</button>
 <p class="muted">Print size: 3.5 × 2 inch business card. For many cards, download PNG and give to printing shop.</p>
 </div></div>
+
+
+<div id="expenseModal" class="profile-modal hidden">
+<div class="profile-head"><button onclick="closeExpenses()" aria-label="Back">‹</button><span>Expenses</span></div>
+<div class="profile-body" id="expenseModalBody"></div></div>
 
 <nav id="bottomNav" class="hidden">
 <button data-nav="home" class="on" onclick="go('home')"><span>🏠</span>Home</button>
@@ -1359,13 +1364,16 @@ async function printBusinessCard(){await generateBusinessCard();
  @page{size:3.5in 2in;margin:0}body{margin:0}img{width:3.5in;height:2in;display:block}</style></head>
  <body><img src="${url}" onload="setTimeout(()=>window.print(),300)"></body></html>`);
  w.document.close()}
+
+function openExpenses(){$('expenseModal').classList.remove('hidden');renderExpenses()}
+function closeExpenses(){$('expenseModal').classList.add('hidden')}
 function renderExpenses(){$('expenses').innerHTML=expenses.length?expenses.slice(0,15).map(e=>
  `<div class="row"><div><b>${esc(e.category)}</b><br><small class="muted">${e.date} · ${esc(e.method||'Cash')} ${esc(e.note||'')}</small></div><b class="red">${inr(e.amount_paise)}</b></div>`).join('')
  :'<p class="muted">No expenses yet.</p>'}
 async function addExpense(){if(!paise($('expAmt').value))return alert('Enter expense amount');
  try{await api('/expenses','POST',{category:$('expCat').value||'Other',amount_paise:paise($('expAmt').value),
   method:$('expMethod').value,note:$('expNote').value||null});
-  $('expAmt').value='';$('expNote').value='';await show();go('more')}catch(e){alert(e.message)}}
+  $('expAmt').value='';$('expNote').value='';await show();openExpenses()}catch(e){alert(e.message)}}
 async function reports(){try{const[pl,gst,sum]=await Promise.all([api('/reports/profit-loss'),api('/reports/gst'),api('/reports/summary')]);
  $('report').textContent=
  `Sales: ${inr(sum.salesPaise)}\nPurchases: ${inr(sum.purchasesPaise)}\nExpenses: ${inr(sum.expensesPaise)}\n`+
@@ -1471,7 +1479,8 @@ async function saveSettings(){
 (function(){const target=$('profileBusiness');
  const settings=$('profileSettings'),invoice=$('invoiceStyleCard');
  if(target&&settings)target.appendChild(settings);
- if(target&&invoice)target.appendChild(invoice)})();
+ if(target&&invoice)target.appendChild(invoice);
+ const expense=$('expenseCard');if(expense)$('expenseModalBody').appendChild(expense)})();
 applyMode();if(localStorage.getItem('bbk-login-id'))$('email').value=localStorage.getItem('bbk-login-id');
 if(token)show().catch(e=>{if(e.status===401){token='';localStorage.removeItem('bbk-token')}
  else $('msg').textContent=e.message});
