@@ -71,6 +71,10 @@ input[type=color]{height:42px;padding:4px}
 .sale-foot{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e5e9f2;padding:14px 16px calc(14px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr;gap:16px;z-index:61}
 .sale-foot button{border:0;border-radius:30px;padding:16px;font-size:16px;font-weight:800}
 .save-new{background:#ececf3;color:#6d7488}.save-red{background:#ed1737;color:#fff}
+.bars{display:flex;align-items:end;gap:7px;height:130px;padding-top:12px}
+.barcol{flex:1;text-align:center;font-size:10px;color:#77839b}
+.barcol i{display:block;background:linear-gradient(#e11d2e,#ff6b7a);border-radius:7px 7px 2px 2px;min-height:3px;margin:0 auto 5px;width:72%}
+.barcol b{display:block;color:#26365e;font-size:10px;margin-bottom:4px}
 @media(min-width:800px){.grid{grid-template-columns:repeat(3,1fr)}main{padding:14px}}
 </style></head><body>
 <header><button class="logo" id="shopLogo" onclick="openProfile()" aria-label="Business Profile">B</button>
@@ -154,6 +158,17 @@ input[type=color]{height:42px;padding:4px}
 <div class="card"><h3>Recent Transactions</h3><div id="recent"></div></div>
 </div>
 
+
+<div class="view" id="view-dashboard">
+<div class="card"><h3>📊 Dashboard</h3><p class="muted">Track sale, purchase, expense, cash, stock, udhar and GST.</p>
+<div class="two"><button class="btn btn2" onclick="show();go('dashboard')">↻ Refresh Dashboard</button>
+<button class="btn ghost" onclick="go('more');reports()">Full Reports</button></div></div>
+<div class="grid" id="dashboardCards"></div>
+<div class="card"><h3>📈 Last 7 Days Sale</h3><div id="salesChart"></div></div>
+<div class="card"><h3>💰 Cash, Udhar & GST Tracking</h3><div id="dashboardMoney"></div></div>
+<div class="card"><h3>⚠️ Stock Tracking</h3><div id="dashboardStock"></div></div>
+<div class="card"><h3>🧾 Recent Bills</h3><div id="dashboardRecent"></div></div>
+</div>
 <div class="view" id="view-billing">
 <div class="card"><h3>🧾 Fast Billing</h3>
 <div class="two"><select id="docType" onchange="docChanged()"><option value="sale">Sale Bill</option><option value="purchase">Purchase Bill</option><option value="estimate">Estimate</option></select>
@@ -275,6 +290,7 @@ input[type=color]{height:42px;padding:4px}
 
 <nav id="bottomNav" class="hidden">
 <button data-nav="home" class="on" onclick="go('home')"><span>🏠</span>Home</button>
+<button data-nav="dashboard" onclick="go('dashboard')"><span>📊</span>Dashboard</button>
 <button data-nav="billing" onclick="go('billing')"><span>🧾</span>Billing</button>
 <button data-nav="items" onclick="go('items')"><span>📦</span>Items</button>
 <button data-nav="parties" onclick="go('parties')"><span>👥</span>Parties</button>
@@ -407,7 +423,7 @@ function renderProfileBox(){if(!biz)return;const missing=[];
  const box=$('profileBox');box.classList.toggle('hidden',!missing.length);
  if(missing.length)box.innerHTML=`🏪 Complete business profile: add ${missing.join(', ')} for proper invoice.
  <button class="smallbtn" onclick="go('more')">Add Now</button>`}
-function renderAll(){renderProfileBox();renderDash();renderInsights();renderItemPicker();renderCart();renderBills();renderProducts();renderParties();renderExpenses();fillPartySelect()}
+function renderAll(){renderProfileBox();renderDash();renderDashboard();renderInsights();renderItemPicker();renderCart();renderBills();renderProducts();renderParties();renderExpenses();fillPartySelect()}
 function renderDash(){
  const cards=[["You'll Get",inr(dash.receivablesPaise),'green'],["You'll Give",inr(dash.payablesPaise),'red'],
  ['Today Sale',inr(dash.todaySalesPaise),'blue'],['Month Sale',inr(dash.monthSalesPaise),'blue'],
@@ -416,6 +432,50 @@ function renderDash(){
  ['Month Expenses',inr(dash.monthExpensesPaise),'red']];
  $('dash').innerHTML=cards.map(([k,v,c])=>`<div class="card"><small>${k}</small><div class="big ${c}">${v}</div></div>`).join('');
  $('recent').innerHTML=invoices.length?invoices.slice(0,8).map(billRow).join(''):'<p class="muted">No bills yet. Tap Sale to make your first bill.</p>'}
+
+function sumInvoices(type,from){return invoices.filter(i=>i.doc_type===type&&i.status!=='cancelled'&&i.date>=from)
+ .reduce((s,i)=>s+i.total_paise,0)}
+function renderDashboard(){if(!dash)return;
+ const today=new Date();const iso=d=>d.toISOString().slice(0,10);
+ const week=new Date(today);week.setDate(today.getDate()-6);
+ const month=iso(today).slice(0,8)+'01';
+ const weekSale=sumInvoices('sale',iso(week)),monthPurchase=sumInvoices('purchase',month);
+ const monthExpense=expenses.filter(e=>e.date>=month).reduce((s,e)=>s+e.amount_paise,0);
+ const cards=[['Today Sale',inr(dash.todaySalesPaise),'blue'],['7 Days Sale',inr(weekSale),'blue'],
+  ['Month Sale',inr(dash.monthSalesPaise),'green'],['Month Purchase',inr(monthPurchase),''],
+  ['Month Expenses',inr(monthExpense),'red'],['Cash In',inr(dash.cashInPaise),'green'],
+  ['Cash Out',inr(dash.cashOutPaise),'red'],['Net Cash',inr(dash.cashInPaise-dash.cashOutPaise),'blue'],
+  ["You'll Get",inr(dash.receivablesPaise),'green'],["You'll Give",inr(dash.payablesPaise),'red'],
+  ['Stock Value',owner?inr(dash.inventoryValuePaise):'🔒 Owner',''],
+  ['Total Items',products.length,''],['Low Stock Items',dash.lowStock.length,'red'],
+  ['Out of Stock',products.filter(p=>p.stock<=0).length,'red']];
+ $('dashboardCards').innerHTML=cards.map(([k,v,c])=>`<div class="card"><small>${k}</small><div class="big ${c}">${v}</div></div>`).join('');
+ const days=[];for(let n=6;n>=0;n--){const d=new Date(today);d.setDate(today.getDate()-n);
+  const key=iso(d);days.push({label:d.toLocaleDateString('en-IN',{weekday:'short'}),
+   total:invoices.filter(i=>i.doc_type==='sale'&&i.status!=='cancelled'&&i.date===key)
+    .reduce((s,i)=>s+i.total_paise,0)})}
+ const max=Math.max(1,...days.map(d=>d.total));
+ $('salesChart').innerHTML='<div class="bars">'+days.map(d=>`<div class="barcol"><b>${inr(d.total)}</b>
+  <i style="height:${Math.max(3,Math.round(d.total/max*82))}px"></i>${d.label}</div>`).join('')+'</div>';
+ const gstOut=invoices.filter(i=>i.doc_type==='sale'&&i.status!=='cancelled')
+   .reduce((s,i)=>s+i.cgst_paise+i.sgst_paise+i.igst_paise,0);
+ const gstIn=invoices.filter(i=>i.doc_type==='purchase'&&i.status!=='cancelled')
+   .reduce((s,i)=>s+i.cgst_paise+i.sgst_paise+i.igst_paise,0);
+ const dues=[...parties].filter(p=>p.receivable_paise>0).sort((a,b)=>b.receivable_paise-a.receivable_paise).slice(0,5);
+ $('dashboardMoney').innerHTML=
+  `<div class="row"><span>Cash In</span><b class="green">${inr(dash.cashInPaise)}</b></div>
+   <div class="row"><span>Cash Out</span><b class="red">${inr(dash.cashOutPaise)}</b></div>
+   <div class="row"><span>GST Output</span><b>${inr(gstOut)}</b></div>
+   <div class="row"><span>GST Input</span><b>${inr(gstIn)}</b></div>
+   <div class="row"><span>GST Net Payable</span><b class="blue">${inr(gstOut-gstIn)}</b></div>`+
+  (dues.length?'<h4>Top Udhar Due</h4>'+dues.map(p=>`<div class="row"><span>${esc(p.name)}</span><b class="red">${inr(p.receivable_paise)}</b></div>`).join('')
+   :'<p class="muted">No udhar due.</p>');
+ $('dashboardStock').innerHTML=dash.lowStock.length?dash.lowStock.map(p=>
+  `<div class="row"><div class="grow"><b>${esc(p.name)}</b><br><small class="muted">Order ${Math.max(10,Math.ceil((p.min_stock||5)*2-p.stock))}</small></div>
+   <span class="badge ${p.stock<=0?'bad':'warn'}">Stock ${p.stock}</span></div>`).join('')
+  :'<p class="muted">✅ No low stock items.</p>';
+ $('dashboardRecent').innerHTML=invoices.length?invoices.slice(0,8).map(billRow).join('')
+  :'<p class="muted">No bills yet.</p>'}
 function renderInsights(){
  const rows=[];
  if(dash.lowStock.length)rows.push(['⚠️ Low stock — order needed',dash.lowStock.map(p=>`${esc(p.name)} stock ${p.stock}, order ${Math.max(10,Math.ceil((p.min_stock||5)*2-p.stock))}`).join('<br>'),
