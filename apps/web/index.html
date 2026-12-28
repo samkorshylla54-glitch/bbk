@@ -176,6 +176,9 @@ body.darkbbk{background:#101827;color:#eef3ff}body.darkbbk .card{background:#1a2
 <button onclick="go('parties')"><span>👥</span>Parties</button>
 <button onclick="startBill('estimate')"><span>📝</span>Estimate</button>
 <button onclick="go('more');reports()"><span>📊</span>Reports</button></div>
+<div class="card" style="background:linear-gradient(135deg,#17264a,#1450b4);color:#fff">
+<h3>👑 Sam MunafaLock Score</h3><div id="samScore"><small>Checking your shop health…</small></div>
+<button class="btn btn3" onclick="openSamScore()">Open My Shop Doctor</button></div>
 <div class="card smart"><h3>✨ BBK Smart</h3><div id="insights"><small>Checking your business…</small></div></div>
 <div class="card"><h3>🤖 BBK AI</h3>
 <div class="chips">
@@ -514,6 +517,11 @@ body.darkbbk{background:#101827;color:#eef3ff}body.darkbbk .card{background:#1a2
 <div class="profile-body" id="settingsBody"></div></div>
 
 <div id="hundredModal" class="profile-modal hidden" style="background:#e9f1fd"><div class="profile-head"><button onclick="closeHundred()">‹</button><span>🚀 BBK 100 New Functions</span></div><div class="profile-body"><p class="muted">BBK own ideas for every business in the world. Tap any function.</p><input id="hundredSearch" placeholder="Search 100 functions" oninput="renderHundred()"><div id="hundredCount" class="banner"></div><div id="hundredList"></div></div></div>
+
+<div id="samScoreModal" class="profile-modal hidden" style="background:#e9f1fd">
+<div class="profile-head"><button onclick="closeSamScore()">‹</button><span>👑 Sam MunafaLock Score</span></div>
+<div class="profile-body" id="samScoreBody"></div></div>
+
 <nav id="bottomNav" class="hidden">
 <button data-nav="home" class="on" onclick="go('home')"><span>🏠</span>Home</button>
 <button data-nav="dashboard" onclick="go('dashboard')"><span>📊</span>Dashboard</button>
@@ -660,7 +668,7 @@ function renderProfileBox(){if(!biz)return;const missing=[];
  const box=$('profileBox');box.classList.toggle('hidden',!missing.length);
  if(missing.length)box.innerHTML=`🏪 Complete business profile: add ${missing.join(', ')} for proper invoice.
  <button class="smallbtn" onclick="go('more')">Add Now</button>`}
-function renderAll(){renderProfileBox();renderDash();renderDashboard();renderInsights();renderItemPicker();renderCart();renderBills();renderProducts();renderParties();renderExpenses();fillPartySelect();loadReminderSettings()}
+function renderAll(){renderProfileBox();renderDash();renderSamScore();renderDashboard();renderInsights();renderItemPicker();renderCart();renderBills();renderProducts();renderParties();renderExpenses();fillPartySelect();loadReminderSettings()}
 function renderDash(){
  const cards=[["You'll Get",inr(dash.receivablesPaise),'green'],["You'll Give",inr(dash.payablesPaise),'red'],
  ['Today Sale',inr(dash.todaySalesPaise),'blue'],['Month Sale',inr(dash.monthSalesPaise),'blue'],
@@ -713,6 +721,46 @@ function renderDashboard(){if(!dash)return;
   :'<p class="muted">✅ No low stock items.</p>';
  $('dashboardRecent').innerHTML=invoices.length?invoices.slice(0,8).map(billRow).join('')
   :'<p class="muted">No bills yet.</p>'}
+
+function samScores(){
+ const low=products.filter(p=>p.stock<=(p.min_stock||0)).length;
+ const out=products.filter(p=>p.stock<=0).length;
+ const dues=parties.filter(p=>p.receivable_paise>0);
+ const udhar=dues.reduce((s,p)=>s+p.receivable_paise,0)+
+  invoices.filter(i=>i.doc_type==='sale'&&!i.party_id&&['open','partial'].includes(i.status))
+   .reduce((s,i)=>s+Math.max(0,i.total_paise-i.paid_paise),0);
+ const sales=dash?.monthSalesPaise||0,exp=dash?.monthExpensesPaise||0;
+ const stockScore=products.length?Math.max(0,100-low*15-out*10):40;
+ const udharScore=sales?Math.max(0,100-Math.round(udhar/sales*100)):udhar?50:90;
+ const cashScore=sales?Math.max(0,Math.min(100,Math.round((sales-exp)/sales*100))):50;
+ const salesScore=dash?.todaySalesPaise>0?90:sales>0?65:35;
+ const trustScore=dues.length?Math.max(20,100-dues.length*10):95;
+ const total=Math.round((stockScore+udharScore+cashScore+salesScore+trustScore)/5);
+ return{total,stockScore,udharScore,cashScore,salesScore,trustScore,low,out,udhar,dues}}
+function renderSamScore(){const el=$('samScore');if(!el||!dash)return;const x=samScores();
+ el.innerHTML=`<div style="font-size:52px;font-weight:900">${x.total}<small style="font-size:20px">/100</small></div>
+ <div>Stock ${x.stockScore} · Udhar ${x.udharScore} · Cash ${x.cashScore} · Sales ${x.salesScore} · Trust ${x.trustScore}</div>
+ <small>🔒 Profit locked for staff · 👑 Owner only</small>`}
+function openSamScore(){const x=samScores();$('samScoreModal').classList.remove('hidden');
+ const actions=[];
+ if(x.low)actions.push(`📦 Order ${x.low} low-stock item(s)`);
+ if(x.udhar)actions.push(`💰 Collect udhar ${inr(x.udhar)}`);
+ if(!dash.todaySalesPaise)actions.push('🧾 Make first sale today / message old customers');
+ if(!actions.length)actions.push('✅ Shop healthy. Give festival offer to best customers');
+ $('samScoreBody').innerHTML=`<div class="card" style="text-align:center">
+ <div style="font-size:72px;font-weight:900;color:#1450b4">${x.total}<small style="font-size:24px">/100</small></div>
+ <h3>${x.total>=80?'Excellent Shop 👑':x.total>=60?'Good Shop 👍':x.total>=40?'Shop Needs Care ⚠️':'Shop Doctor Urgent 🚨'}</h3>
+ <p class="muted">Sam's own idea: profit lock + udhar trust + stock doctor in one score.</p></div>
+ <div class="card"><h3>Score Details</h3>
+ ${[['Stock Health',x.stockScore],['Udhar Health',x.udharScore],['Cash Health',x.cashScore],
+    ['Sales Health',x.salesScore],['Customer Trust',x.trustScore]].map(r=>
+   `<div class="row"><span>${r[0]}</span><b>${r[1]}/100</b></div>
+    <div style="height:10px;background:#e5e9f2;border-radius:10px"><div style="height:10px;width:${r[1]}%;background:#1450b4;border-radius:10px"></div></div>`).join('')}
+ </div><div class="card"><h3>Today's 3 Actions</h3>${actions.slice(0,3).map(a=>`<p>${a}</p>`).join('')}
+ <button class="btn" onclick="closeSamScore();go('home');askBBKAI('what does my shop need')">Ask AI Shop Doctor</button>
+ <button class="btn btn3" onclick="closeSamScore();go('home');askBBKAI('udhar due')">Collect Udhar</button>
+ <button class="btn btn2" onclick="closeSamScore();go('home');askBBKAI('low stock')">Order Low Stock</button></div>`}
+function closeSamScore(){$('samScoreModal').classList.add('hidden')}
 function renderInsights(){
  const rows=[];
  if(dash.lowStock.length)rows.push(['⚠️ Low stock — order needed',dash.lowStock.map(p=>`${esc(p.name)} stock ${p.stock}, order ${Math.max(10,Math.ceil((p.min_stock||5)*2-p.stock))}`).join('<br>'),
