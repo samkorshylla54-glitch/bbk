@@ -550,11 +550,8 @@ async function api(path,method='GET',body){
  let r;try{r=await fetch(path,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:body?JSON.stringify(body):undefined})}
  catch(e){const x=new Error('No internet / server sleeping. Try again.');x.network=true;throw x}
  const d=await r.json().catch(()=>({}));if(!r.ok){const x=new Error(d.error||'Error');x.status=r.status;x.code=d.code;
-  if(r.status===401&&!path.startsWith('/auth/')){token='';localStorage.removeItem('bbk-token');
-   document.getElementById('auth')?.classList.remove('hidden');
-   document.getElementById('app')?.classList.add('hidden');
-   document.getElementById('bottomNav')?.classList.add('hidden');
-   const m=document.getElementById('msg');if(m)m.textContent=x.message+' Your phone auto-backup will be offered after register/login.'}
+  if(r.status===401&&!path.startsWith('/auth/')){
+   const m=document.getElementById('msg');if(m)m.textContent='Restoring your login…'}
   throw x}return d}
 
 let installPrompt=null;
@@ -594,13 +591,13 @@ function setAuthMode(mode){const reg=mode==='register';
  $('email').placeholder=reg?'Email address':'Email or mobile number';
  $('msg').textContent=''}
 async function register(){try{const d=await api('/auth/register','POST',{businessName:$('biz').value,name:$('name').value,email:$('email').value,phone:$('regPhone').value,address:$('regAddress').value,city:$('regCity').value,district:$('regDistrict').value,pin_code:$('regPin').value,landmark:$('regLandmark').value,gstin:$('regGstin').value,upi_id:$('regUpi').value,stateCode:$('regState').value,password:$('pass').value});
- token=d.token;localStorage.setItem('bbk-token',token);await show()}catch(e){$('msg').style.color='#c40f24';$('msg').textContent=e.message;if(e.code==='ACCOUNT_EXISTS')setAuthMode('login')}}
+ token=d.token;saveToken(token);await show()}catch(e){$('msg').style.color='#c40f24';$('msg').textContent=e.message;if(e.code==='ACCOUNT_EXISTS')setAuthMode('login')}}
 async function login(){const id=$('email').value.trim()||$('regPhone').value.trim();
  const pass=$('pass').value;const btn=$('loginBtn');
  if(!id||!pass){$('msg').style.color='#c40f24';$('msg').textContent='Enter email/mobile and password';return}
  btn.disabled=true;btn.textContent='Logging in...';$('msg').textContent='';
  try{const d=await api('/auth/login','POST',{identifier:id,password:pass});
-  localStorage.setItem('bbk-login-id',id);token=d.token;localStorage.setItem('bbk-token',token);
+  localStorage.setItem('bbk-login-id',id);token=d.token;saveToken(token);
   $('msg').style.color='#087a43';$('msg').textContent='Login successful ✅';await show()}
  catch(e){
   if(e.code==='ACCOUNT_NOT_FOUND'){
@@ -608,7 +605,7 @@ async function login(){const id=$('email').value.trim()||$('regPhone').value.tri
    if(snap&&(snap.account||snap.business)){
     try{btn.textContent='Restoring account...';
      const d=await api('/auth/login-restore','POST',{identifier:id,password:pass,backup:snap});
-     localStorage.setItem('bbk-login-id',id);token=d.token;localStorage.setItem('bbk-token',token);
+     localStorage.setItem('bbk-login-id',id);token=d.token;saveToken(token);
      $('msg').style.color='#087a43';$('msg').textContent='Account restored. Login successful ✅';
      await show();return}catch(e2){e=e2}
    }
@@ -1942,7 +1939,7 @@ async function restoreSessionOnce(){try{const backup=JSON.parse(localStorage.get
  if(!backup||!token)return false;
  const r=await fetch('/auth/restore-session',{method:'POST',headers:{'Content-Type':'application/json'},
   body:JSON.stringify({oldToken:token,backup})});
- if(!r.ok)return false;const d=await r.json();token=d.token;localStorage.setItem('bbk-token',token);
+ if(!r.ok)return false;const d=await r.json();token=d.token;saveToken(token);
  await show();return true}catch(e){return false}}
 if(token)show().catch(async e=>{if(e.status===401&&await restoreSessionOnce())return;
  if(e.status===401){token='';localStorage.removeItem('bbk-token')}
