@@ -50,6 +50,27 @@ input[type=color]{height:42px;padding:4px}
 .stylepreview .bar{height:8px;border-radius:8px;margin-bottom:9px}.stylepreview table{width:100%;border-collapse:collapse;font-size:12px}
 .stylepreview td,.stylepreview th{padding:5px;border-bottom:1px solid #edf2f9;text-align:left}.stylepreview .r{text-align:right}
 .banner{background:#fff7e6;border:1px solid #ffd28a;color:#7a4a00;border-radius:12px;padding:10px;margin-bottom:9px;font-weight:700}
+
+.sale-modal{position:fixed;inset:0;background:#fff;z-index:60;overflow:auto;padding-bottom:92px}
+.sale-head{display:flex;align-items:center;gap:14px;padding:16px;border-bottom:1px solid #e5e9f2;font-size:20px;font-weight:800;color:#39415a;position:sticky;top:0;background:#fff;z-index:2}
+.sale-head button{border:0;background:none;font-size:28px;color:#39415a}
+.sale-body{max-width:760px;margin:auto;padding:18px 16px}
+.field{position:relative;margin:14px 0}.field label{position:absolute;top:-8px;left:10px;background:#fff;padding:0 5px;color:#9aa3b8;font-size:13px;z-index:1}
+.field input,.field select{padding:15px 12px;border:1px solid #c8cede;border-radius:7px;background:#fff;font-size:16px;margin:0}
+.savedbox{border:1px solid #eef1f6;border-radius:10px;box-shadow:0 3px 14px #26365e1f;padding:14px;margin-top:4px}
+.savedhead{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #e5e9f2;padding-bottom:12px}
+.addnew{border:0;background:#eaf4ff;color:#0784e8;border-radius:24px;padding:10px 14px;font-weight:800;font-size:15px}
+.saveditem{display:block;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid #f0f2f7;padding:14px 2px;color:#39415a}
+.saveditem b{font-size:16px;font-weight:600}.saveditem small{display:block;color:#8b94aa;font-size:13px;margin-top:5px}
+.totals{margin:22px -16px 0;border-top:10px solid #eaf4ff;padding:16px}
+.totals h4{font-size:16px;border-bottom:1px solid #e5e9f2;padding-bottom:12px}
+.trow{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:10px;align-items:center;margin:14px 0;font-size:15px}
+.trow .amt{text-align:right}.trow input,.trow select{margin:0;padding:11px;border-radius:7px}
+.discwrap{display:flex}.discwrap input{border-radius:7px 0 0 7px;border-color:#f59e0b;color:#f59e0b}.discwrap span{display:grid;place-items:center;padding:0 12px;background:#fff3df;border:1px solid #f59e0b;border-left:0;border-radius:0 7px 7px 0;color:#f59e0b}
+.rupeewrap{display:flex}.rupeewrap span{display:grid;place-items:center;padding:0 12px;background:#f2f3f7;border:1px solid #c8cede;border-right:0;border-radius:7px 0 0 7px}.rupeewrap input{border-radius:0 7px 7px 0;text-align:right}
+.sale-foot{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e5e9f2;padding:14px 16px calc(14px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr;gap:16px;z-index:61}
+.sale-foot button{border:0;border-radius:30px;padding:16px;font-size:16px;font-weight:800}
+.save-new{background:#ececf3;color:#6d7488}.save-red{background:#ed1737;color:#fff}
 @media(min-width:800px){.grid{grid-template-columns:repeat(3,1fr)}main{padding:14px}}
 </style></head><body>
 <header><div class="logo">B</div><div class="grow"><b id="shop">BBK</b><small>Business Book Keeper</small></div>
@@ -121,6 +142,7 @@ input[type=color]{height:42px;padding:4px}
 <select id="billParty"></select></div>
 <div class="two"><input id="itemSearch" placeholder="🔎 Search item / barcode" oninput="renderItemPicker()">
 <button class="btn ghost" style="margin-top:4px" onclick="scanBarcode('billing')">📷 Scan Barcode</button></div>
+<button class="btn" id="addItemsBtn" onclick="openSaleItemModal()">＋ Add Items to Sale</button>
 <div id="itemPicker"></div>
 <h4>Cart</h4><div id="cart"></div>
 <div class="three"><input id="discount" type="number" placeholder="Discount ₹" oninput="renderCart()">
@@ -235,7 +257,7 @@ input[type=color]{height:42px;padding:4px}
 
 <script>
 let token=localStorage.getItem('bbk-token')||'';
-let biz=null,dash=null,products=[],invoices=[],parties=[],expenses=[],cart=new Map(),editingId=null,lastInvoice=null,editingInvoiceId=null,signatureImage='',signatureWidth=600,signatureHeight=200;
+let biz=null,dash=null,products=[],invoices=[],parties=[],expenses=[],cart=new Map(),editingId=null,lastInvoice=null,editingInvoiceId=null,signatureImage='',signatureWidth=600,signatureHeight=200,selectedSaleItem=null;
 let owner=sessionStorage.getItem('bbk-owner')==='1';
 const $=id=>document.getElementById(id);
 const inr=p=>'₹'+((+p||0)/100).toLocaleString('en-IN',{maximumFractionDigits:2});
@@ -363,26 +385,74 @@ function fillPartySelect(){const type=$('docType').value;
  const list=parties.filter(p=>type==='purchase'?['supplier','both'].includes(p.kind):type==='sale'?['customer','both'].includes(p.kind):true);
  $('billParty').innerHTML='<option value="">Walk-in / No party</option>'+list.map(p=>`<option value="${p.id}">${esc(p.name)} (${p.kind})</option>`).join('')}
 function startBill(type){$('docType').value=type;docChanged();go('billing')}
-function docChanged(){fillPartySelect();
+function docChanged(){fillPartySelect();$('addItemsBtn').textContent='＋ Add Items to '+($('docType').value==='purchase'?'Purchase':$('docType').value==='estimate'?'Estimate':'Sale');
  cart.forEach(x=>x.rate=rateFor(x.p));renderItemPicker();renderCart()}
 function rateFor(p){return $('docType').value==='purchase'?p.purchase_price_paise:p.sale_price_paise}
+
+function openSaleItemModal(){selectedSaleItem=null;
+ $('saleModalTitle').textContent='Add Items to '+($('docType').value==='purchase'?'Purchase':$('docType').value==='estimate'?'Estimate':'Sale');
+ $('saleItemName').value='';$('saleItemForm').classList.add('hidden');
+ $('saleItemModal').classList.remove('hidden');renderSavedItems();
+ setTimeout(()=>$('saleItemName').focus(),100)}
+function closeSaleItemModal(){$('saleItemModal').classList.add('hidden')}
+function renderSavedItems(){const q=($('saleItemName').value||'').toLowerCase();
+ const list=products.filter(p=>!q||[p.name,p.barcode,p.hsn,p.sku].join(' ').toLowerCase().includes(q)).slice(0,30);
+ $('savedItemsBox').innerHTML=`<div class="savedhead"><b>Showing Saved Items</b>
+ <button class="addnew" onclick="addNewItemFromSale()">＋ Add New Item</button></div>`+
+ (list.length?list.map(p=>`<button class="saveditem" onclick="selectSaleItem(${p.id})">
+ <b>${esc(p.name)}</b><small>${owner?'Purchase Price: '+(p.purchase_price_paise/100).toFixed(2)+' &nbsp; | &nbsp; ':'Sale Price: '+(p.sale_price_paise/100).toFixed(2)+' &nbsp; | &nbsp;'}
+ In Stock: <span class="${p.stock<=0?'red':''}">${p.stock}</span></small></button>`).join('')
+ :'<p class="muted">No saved item found. Tap Add New Item.</p>')}
+function addNewItemFromSale(){closeSaleItemModal();go('items');
+ $('pname').value=$('saleItemName').value.trim();$('pname').focus()}
+function selectSaleItem(id){const p=products.find(x=>x.id===id);if(!p)return;selectedSaleItem=p;
+ $('saleItemName').value=p.name;$('savedItemsBox').innerHTML='';
+ $('saleItemForm').classList.remove('hidden');
+ $('saleQty').value=1;$('saleUnit').value=p.unit||'pcs';
+ $('saleRate').value=(rateFor(p)/100).toFixed(2);
+ $('saleDiscPct').value=0;$('saleDiscAmt').value='0.00';
+ const gst=p.gst_rate||0;$('saleTaxPct').value=[0,5,12,18,28].includes(gst)?gst:0;
+ $('saleTaxType').value=gst?'with':'without';calcSaleItem()}
+function saleDiscountChanged(kind){const sub=(+$('saleQty').value||0)*(+$('saleRate').value||0);
+ if(kind==='pct')$('saleDiscAmt').value=(sub*(+$('saleDiscPct').value||0)/100).toFixed(2);
+ else $('saleDiscPct').value=sub?((+$('saleDiscAmt').value||0)*100/sub).toFixed(2):0;
+ calcSaleItem()}
+function calcSaleItem(){const qty=+$('saleQty').value||0,rate=+$('saleRate').value||0;
+ const sub=qty*rate;let disc=Math.min(sub,+$('saleDiscAmt').value||0);
+ const taxPct=$('saleTaxType').value==='with'?(+$('saleTaxPct').value||0):0;
+ const tax=(sub-disc)*taxPct/100;
+ $('saleSubtotal').textContent=sub.toFixed(2);
+ $('saleTaxAmt').value=tax.toFixed(2);
+ $('saleTotal').textContent=(sub-disc+tax).toFixed(2);
+ return{qty,ratePaise:paise(rate),discPaise:paise(disc),taxPct,total:sub-disc+tax}}
+function saveSaleItem(again){if(!selectedSaleItem)return alert('Select an item first');
+ const c=calcSaleItem();if(c.qty<=0)return alert('Enter quantity');
+ const p=selectedSaleItem;const x=cart.get(p.id)||{p,qty:0,rate:c.ratePaise,gstRate:c.taxPct,discountPaise:0,unit:$('saleUnit').value||p.unit||'pcs'};
+ x.qty+=c.qty;x.rate=c.ratePaise;x.gstRate=c.taxPct;x.discountPaise=(x.discountPaise||0)+c.discPaise;
+ x.unit=$('saleUnit').value||p.unit||'pcs';cart.set(p.id,x);
+ if(c.taxPct)$('isGst').checked=true;
+ renderCart();
+ if(again){selectedSaleItem=null;$('saleItemName').value='';
+  $('saleItemForm').classList.add('hidden');renderSavedItems();$('saleItemName').focus()}
+ else closeSaleItemModal()}
 function renderItemPicker(){const q=($('itemSearch').value||'').toLowerCase();
  const list=products.filter(p=>!q||[p.name,p.barcode,p.hsn,p.sku].join(' ').toLowerCase().includes(q)).slice(0,12);
  $('itemPicker').innerHTML=list.length?list.map(p=>`<button class="itempick" onclick="addToCart(${p.id})">
  <span>${esc(p.name)}<br><small class="muted">Stock ${p.stock} ${esc(p.unit||'pcs')}${p.gst_rate?' · GST '+p.gst_rate+'%':''}</small></span>
  <span>${inr(rateFor(p))} ＋</span></button>`).join(''):'<p class="muted">No item found. Add it from Items tab.</p>'}
 function addToCart(id){const p=products.find(x=>x.id===id);if(!p)return;
- const x=cart.get(id)||{p,qty:0,rate:rateFor(p)};x.qty+=1;cart.set(id,x);renderCart()}
+ const x=cart.get(id)||{p,qty:0,rate:rateFor(p),gstRate:p.gst_rate||0,discountPaise:0,unit:p.unit||'pcs'};x.qty+=1;cart.set(id,x);renderCart()}
 function cartQty(id,d){const x=cart.get(id);if(!x)return;x.qty+=d;if(x.qty<=0)cart.delete(id);renderCart()}
 function cartRate(id,v){const x=cart.get(id);if(x){x.rate=paise(v);renderTotals()}}
-function cartTotals(){let sub=0,tax=0;cart.forEach(x=>{const line=Math.round(x.qty*x.rate);sub+=line;
- if($('isGst').checked)tax+=Math.round(line*(x.p.gst_rate||0)/100)});
- const discount=Math.min(sub,paise($('discount').value));const total=sub-discount+tax;
+function cartTotals(){let sub=0,tax=0,itemDiscount=0;cart.forEach(x=>{const line=Math.round(x.qty*x.rate);sub+=line;
+ const d=Math.min(line,x.discountPaise||0);itemDiscount+=d;
+ if($('isGst').checked)tax+=Math.round((line-d)*(x.gstRate??x.p.gst_rate??0)/100)});
+ const discount=Math.min(sub-itemDiscount,paise($('discount').value))+itemDiscount;const total=sub-discount+tax;
  const paid=$('docType').value==='estimate'?0:($('billPaid').value===''?total:paise($('billPaid').value));
  return{sub,tax,discount,total,paid,balance:total-paid}}
 function renderCart(){
  $('cart').innerHTML=cart.size?[...cart.values()].map(x=>`<div class="cartrow">
- <div><b>${esc(x.p.name)}</b><br><small class="muted">${inr(x.rate)} × ${x.qty}</small></div>
+ <div><b>${esc(x.p.name)}</b><br><small class="muted">${inr(x.rate)} × ${x.qty} ${esc(x.unit||x.p.unit||'pcs')}${x.discountPaise?' · Disc '+inr(x.discountPaise):''}${x.gstRate?' · GST '+x.gstRate+'%':''}</small></div>
  <div class="qty"><button onclick="cartQty(${x.p.id},-1)">−</button><input value="${x.qty}" readonly><button onclick="cartQty(${x.p.id},1)">＋</button></div>
  <input type="number" value="${x.rate/100}" onchange="cartRate(${x.p.id},this.value)" aria-label="Rate">
  <button class="smallbtn redb" onclick="cart.delete(${x.p.id});renderCart()">×</button></div>`).join('')
@@ -398,7 +468,7 @@ async function makeBill(){if(!cart.size)return alert('Add at least one item');
  const payload={doc_type:$('docType').value,party_id:$('billParty').value?+$('billParty').value:null,
   is_gst:$('isGst').checked,discount_paise:t.discount,paid_paise:t.paid,method:$('payMethod').value,
   place_of_supply:biz.state_code||'17',
-  items:[...cart.values()].map(x=>({product_id:x.p.id,description:x.p.name,hsn:x.p.hsn,qty:x.qty,rate_paise:x.rate,gst_rate:x.p.gst_rate||0}))};
+  items:[...cart.values()].map(x=>({product_id:x.p.id,description:x.p.name,hsn:x.p.hsn,qty:x.qty,rate_paise:x.rate,discount_paise:x.discountPaise||0,gst_rate:x.gstRate??x.p.gst_rate??0}))};
  try{const wasEditing=editingInvoiceId;
   lastInvoice=wasEditing?await api('/invoices/'+wasEditing,'PUT',payload):await api('/invoices','POST',payload);
   editingInvoiceId=null;$('saveBillBtn').textContent='Save Bill';$('cancelBillEditBtn').classList.add('hidden');
