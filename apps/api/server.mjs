@@ -166,9 +166,9 @@ http.createServer(async (req, res) => {
       if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js');
       document.getElementById('dl').onclick=async()=>{
         if(deferred){deferred.prompt();await deferred.userChoice;return}
-        document.getElementById('msg').textContent=
-        'Chrome menu ⋮ tap karo → Install app / Add to Home screen → Install. BBK icon home screen par aa jayega.';
-        location.href='/';
+        document.getElementById('msg').innerHTML=
+        '<b>Install popup not ready.</b><br>1. Chrome menu ⋮ tap karo<br>2. Install app / Add to Home screen<br>3. Install tap karo<br>BBK icon home screen par aa jayega.';
+        window.scrollTo({top:0,behavior:'smooth'});
       };
       </script></body>`);
     }
