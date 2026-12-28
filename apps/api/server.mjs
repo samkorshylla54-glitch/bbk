@@ -138,6 +138,12 @@ http.createServer(async (req, res) => {
       return res.end(fs.readFileSync(new URL('../web/index.html', import.meta.url),'utf8'));
     }
 
+    if (req.url === '/.well-known/assetlinks.json') {
+      res.writeHead(200,{'Content-Type':'application/json'});
+      return res.end(JSON.stringify([{relation:['delegate_permission/common.handle_all_urls'],
+       target:{namespace:'android_app',package_name:'com.sam.bbk',
+       sha256_cert_fingerprints:['DC:5F:82:0D:D8:9A:DD:B4:24:B8:8C:D6:0A:7C:A3:8C:C0:58:16:A9:A6:A5:09:EC:7E:0D:21:AD:84:E2:E5:17']}}]));
+    }
     if (req.url === '/privacy') {
       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
       return res.end(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
