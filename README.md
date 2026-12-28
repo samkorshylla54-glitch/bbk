@@ -16,6 +16,10 @@ preparation, WhatsApp sharing, print invoices, CSV export and backup.
   saved on the phone and synced later.
 - **Safer cancellation:** cancelling an invoice reverses its stock movement.
 - **Weighted purchase cost:** purchases update average inventory cost.
+- **Editable PDF invoices:** Classic/Modern/Premium/Thermal themes, custom colour,
+  A4/A5/80mm paper, logo letters, title, footer, terms, signature and show/hide
+  address, phone, GSTIN, UPI, HSN and amount-in-words. Bills can be shared as a
+  real PDF file through the phone share sheet/WhatsApp or downloaded.
 
 ## Run
 ```bash
