@@ -44,6 +44,9 @@ nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-t
 nav button{flex:1;background:none;border:0;padding:7px 1px 5px;font-size:11px;color:#77839b;font-weight:800}
 nav button span{display:block;font-size:19px}nav button.on{color:#e11d2e}
 pre{white-space:pre-wrap;font-family:inherit;line-height:1.55}.hidden{display:none!important}
+input[type=color]{height:42px;padding:4px}.stylepreview{border:1px solid #dfe8f5;border-radius:12px;padding:12px;background:#fff;margin-top:9px}
+.stylepreview .bar{height:8px;border-radius:8px;margin-bottom:9px}.stylepreview table{width:100%;border-collapse:collapse;font-size:12px}
+.stylepreview td,.stylepreview th{padding:5px;border-bottom:1px solid #edf2f9;text-align:left}.stylepreview .r{text-align:right}
 .banner{background:#fff7e6;border:1px solid #ffd28a;color:#7a4a00;border-radius:12px;padding:10px;margin-bottom:9px;font-weight:700}
 @media(min-width:800px){.grid{grid-template-columns:repeat(3,1fr)}main{padding:14px}}
 </style></head><body>
@@ -138,6 +141,31 @@ pre{white-space:pre-wrap;font-family:inherit;line-height:1.55}.hidden{display:no
 <label class="muted"><input id="setCredit" type="checkbox" style="width:auto"> Allow udhar / credit sale</label><br>
 <label class="muted"><input id="setNegative" type="checkbox" style="width:auto"> Allow billing without stock</label>
 <button class="btn btn2" onclick="saveSettings()">Save Settings</button></div>
+
+<div class="card" id="invoiceStyleCard"><h3>🎨 Invoice Style & PDF</h3>
+<p class="muted">Edit your invoice like Vyapar themes. This style is used for PDF, WhatsApp PDF and print.</p>
+<div class="two"><select id="invTheme" onchange="onInvoiceTheme()">
+<option value="classic">Classic Red</option><option value="modern">Modern Blue</option>
+<option value="premium">Premium Gold</option><option value="thermal">Compact Thermal</option></select>
+<input id="invAccent" type="color" value="#c40f24" oninput="previewInvoiceStyle()"></div>
+<div class="two"><select id="invPaper" onchange="previewInvoiceStyle()">
+<option value="A4">A4 Paper</option><option value="A5">A5 Paper</option><option value="80mm">80mm Thermal</option></select>
+<input id="invLogo" placeholder="Logo letters (MM / BBK)" maxlength="4" oninput="previewInvoiceStyle()"></div>
+<input id="invTitle" placeholder="Invoice title (Tax Invoice)" oninput="previewInvoiceStyle()">
+<input id="invFooter" placeholder="Footer (Thank you for your business)" oninput="previewInvoiceStyle()">
+<textarea id="invTerms" placeholder="Terms & conditions" oninput="previewInvoiceStyle()"></textarea>
+<input id="invSignature" placeholder="Signature label (Authorized Signatory)" oninput="previewInvoiceStyle()">
+<div class="two">
+<label class="muted"><input id="invShowAddress" type="checkbox" checked style="width:auto" onchange="previewInvoiceStyle()"> Address</label>
+<label class="muted"><input id="invShowPhone" type="checkbox" checked style="width:auto" onchange="previewInvoiceStyle()"> Phone</label>
+<label class="muted"><input id="invShowGstin" type="checkbox" checked style="width:auto" onchange="previewInvoiceStyle()"> GSTIN</label>
+<label class="muted"><input id="invShowUpi" type="checkbox" checked style="width:auto" onchange="previewInvoiceStyle()"> UPI ID</label>
+<label class="muted"><input id="invShowHsn" type="checkbox" checked style="width:auto" onchange="previewInvoiceStyle()"> HSN column</label>
+<label class="muted"><input id="invShowWords" type="checkbox" checked style="width:auto" onchange="previewInvoiceStyle()"> Amount in words</label>
+</div>
+<div id="invoicePreview" class="stylepreview"></div>
+<button class="btn" onclick="saveInvoiceStyle()">Save Invoice Style</button>
+<button class="btn ghost" onclick="previewLatestPdf()">Preview Latest Bill PDF</button></div>
 
 <div class="card"><h3>🔐 Owner Privacy</h3>
 <p class="muted">Staff mode hides purchase price, margin, stock value and profit. Default owner PIN is 1234 — change it.</p>
@@ -254,8 +282,9 @@ async function makeBill(){if(!cart.size)return alert('Add at least one item');
  try{lastInvoice=await api('/invoices','POST',payload);cart.clear();$('discount').value='';$('billPaid').value='';
   await show();go('billing');
   $('lastBillActions').innerHTML=`<div class="banner">✅ ${esc(lastInvoice.number)} saved · ${inr(lastInvoice.total_paise)}</div>
-  <div class="three"><button class="btn btn3" onclick="whatsappBill(${lastInvoice.id})">WhatsApp</button>
-  <button class="btn btn2" onclick="printBill(${lastInvoice.id})">Print</button>
+  <div class="two"><button class="btn btn3" onclick="sharePdfBill(${lastInvoice.id})">WhatsApp PDF</button>
+  <button class="btn btn2" onclick="downloadPdfBill(${lastInvoice.id})">Download PDF</button>
+  <button class="btn ghost" onclick="printBill(${lastInvoice.id})">Print</button>
   <button class="btn ghost" onclick="startBill('sale')">New Bill</button></div>`}
  catch(e){if(e.network){const q=JSON.parse(localStorage.getItem('bbk-pending')||'[]');q.push(payload);
    localStorage.setItem('bbk-pending',JSON.stringify(q));cart.clear();renderCart();renderPending();
@@ -273,7 +302,8 @@ function billRow(i){const party=parties.find(p=>p.id===i.party_id);
  <small class="muted">${i.date} · ${party?esc(party.name):'Walk-in'} · ${i.status} · Balance ${inr(i.total_paise-i.paid_paise)}</small></div>
  <div style="text-align:right"><b>${inr(i.total_paise)}</b><br>
  ${i.status!=='paid'&&i.status!=='cancelled'?`<button class="smallbtn greenb" onclick="payBill(${i.id},${i.total_paise},${i.paid_paise})">Pay</button>`:''}
- <button class="smallbtn" onclick="whatsappBill(${i.id})">WA</button>
+ <button class="smallbtn greenb" onclick="sharePdfBill(${i.id})">WA PDF</button>
+ <button class="smallbtn" onclick="downloadPdfBill(${i.id})">PDF</button>
  <button class="smallbtn" onclick="printBill(${i.id})">Print</button>
  ${i.status!=='cancelled'?`<button class="smallbtn redb" onclick="cancelBill(${i.id})">Cancel</button>`:''}</div></div>`}
 function renderBills(){const q=($('billSearch').value||'').toLowerCase();
@@ -290,16 +320,166 @@ async function billText(id){const inv=await api('/invoices/'+id);const party=par
 async function whatsappBill(id){try{const{party,text}=await billText(id);
  const phone=(party?.phone||'').replace(/\D/g,'');const full=phone.length===10?'91'+phone:phone;
  window.open('https://wa.me/'+full+'?text='+encodeURIComponent(text),'_blank')}catch(e){alert(e.message)}}
-async function printBill(id){try{const inv=await api('/invoices/'+id);const party=parties.find(p=>p.id===inv.party_id);
+async function printBill(id){try{const inv=await api('/invoices/'+id);const party=parties.find(p=>p.id===inv.party_id);const st=parseInvoiceStyle();
  const w=window.open('','_blank');if(!w)return alert('Allow pop-up to print');
- w.document.write(`<html><head><title>${esc(inv.number)}</title><style>body{font-family:Arial;padding:24px;color:#111}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;padding:8px;text-align:left}.r{text-align:right}h1{margin:0}.red{color:#c40f24}</style></head><body>
+ w.document.write(`<html><head><title>${esc(inv.number)}</title><style>body{font-family:Arial;padding:24px;color:#111}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;padding:8px;text-align:left}.r{text-align:right}h1{margin:0}.red{color:${st.accent}}</style></head><body>
  <h1>${esc(biz.name)}</h1><p>${esc(biz.address||'')}<br>${esc(biz.phone||'')} ${biz.gstin?'· GSTIN '+esc(biz.gstin):''}</p>
- <h2 class="red">${esc(inv.doc_type.toUpperCase())} ${esc(inv.number)}</h2><p>Date: ${inv.date}<br>Party: ${party?esc(party.name):'Walk-in'}</p>
+ <h2 class="red">${esc(st.title)} ${esc(inv.number)}</h2><p>Date: ${inv.date}<br>Party: ${party?esc(party.name):'Walk-in'}</p>
  <table><tr><th>Item</th><th>HSN</th><th>Qty</th><th class="r">Rate</th><th class="r">Amount</th></tr>
  ${inv.items.map(x=>`<tr><td>${esc(x.description)}</td><td>${esc(x.hsn||'')}</td><td>${x.qty}</td><td class="r">${inr(x.rate_paise)}</td><td class="r">${inr(x.amount_paise)}</td></tr>`).join('')}</table>
  <p class="r">Subtotal: ${inr(inv.subtotal_paise)}<br>Discount: ${inr(inv.discount_paise)}<br>CGST: ${inr(inv.cgst_paise)} · SGST: ${inr(inv.sgst_paise)} · IGST: ${inr(inv.igst_paise)}<br><b>Total: ${inr(inv.total_paise)}</b><br>Paid: ${inr(inv.paid_paise)}<br>Balance: ${inr(inv.total_paise-inv.paid_paise)}</p>
- ${biz.upi_id?`<p>Pay by UPI: <b>${esc(biz.upi_id)}</b></p>`:''}<p>Thank you for your business.</p>
+ ${st.showUpi&&biz.upi_id?`<p>Pay by UPI: <b>${esc(biz.upi_id)}</b></p>`:''}${st.terms?`<p>${esc(st.terms)}</p>`:''}<p>${esc(st.footer)}</p><p style="text-align:right">${esc(st.signature)}</p>
  <script>window.print()<\/script></body></html>`);w.document.close()}catch(e){alert(e.message)}}
+function defaultInvoiceStyle(){return{theme:'classic',accent:'#c40f24',paper:'A4',logo:'',title:'Tax Invoice',
+ footer:'Thank you for your business',terms:'',signature:'Authorized Signatory',
+ showAddress:true,showPhone:true,showGstin:true,showUpi:true,showHsn:true,showWords:true}}
+function parseInvoiceStyle(){try{return{...defaultInvoiceStyle(),...(typeof biz?.invoice_style==='string'?JSON.parse(biz.invoice_style):biz?.invoice_style||{})}}
+ catch(e){return defaultInvoiceStyle()}}
+function fillInvoiceStyle(){const st=parseInvoiceStyle();
+ $('invTheme').value=st.theme;$('invAccent').value=st.accent;$('invPaper').value=st.paper;
+ $('invLogo').value=st.logo||'';$('invTitle').value=st.title||'Tax Invoice';$('invFooter').value=st.footer||'';
+ $('invTerms').value=st.terms||'';$('invSignature').value=st.signature||'Authorized Signatory';
+ $('invShowAddress').checked=st.showAddress!==false;$('invShowPhone').checked=st.showPhone!==false;
+ $('invShowGstin').checked=st.showGstin!==false;$('invShowUpi').checked=st.showUpi!==false;
+ $('invShowHsn').checked=st.showHsn!==false;$('invShowWords').checked=st.showWords!==false;previewInvoiceStyle()}
+function readInvoiceStyle(){return{theme:$('invTheme').value,accent:$('invAccent').value,paper:$('invPaper').value,
+ logo:$('invLogo').value.trim(),title:$('invTitle').value.trim()||'Tax Invoice',footer:$('invFooter').value.trim(),
+ terms:$('invTerms').value.trim(),signature:$('invSignature').value.trim()||'Authorized Signatory',
+ showAddress:$('invShowAddress').checked,showPhone:$('invShowPhone').checked,showGstin:$('invShowGstin').checked,
+ showUpi:$('invShowUpi').checked,showHsn:$('invShowHsn').checked,showWords:$('invShowWords').checked}}
+function onInvoiceTheme(){const presets={classic:'#c40f24',modern:'#1450b4',premium:'#b8860b',thermal:'#111111'};
+ $('invAccent').value=presets[$('invTheme').value]||'#c40f24';
+ if($('invTheme').value==='thermal')$('invPaper').value='80mm';previewInvoiceStyle()}
+function previewInvoiceStyle(){const st=readInvoiceStyle();const logo=st.logo||(biz?.name||'BBK').slice(0,2).toUpperCase();
+ $('invoicePreview').innerHTML=`<div class="bar" style="background:${st.accent}"></div>
+ <div class="row"><div><b style="color:${st.accent};font-size:17px">${esc(logo)} ${esc(biz?.name||'My Shop')}</b><br>
+ <small class="muted">${st.showAddress?esc(biz?.address||'Shop address'):''}${st.showPhone&&biz?.phone?' · '+esc(biz.phone):''}
+ ${st.showGstin&&biz?.gstin?'<br>GSTIN '+esc(biz.gstin):''}</small></div>
+ <div style="text-align:right"><b style="color:${st.accent}">${esc(st.title)}</b><br><small class="muted">INV-1 · ${new Date().toISOString().slice(0,10)}</small></div></div>
+ <table><tr style="background:${st.accent};color:#fff"><th>Item</th>${st.showHsn?'<th>HSN</th>':''}<th>Qty</th><th class="r">Amount</th></tr>
+ <tr><td>Sample Item</td>${st.showHsn?'<td>1234</td>':''}<td>1</td><td class="r">₹500</td></tr></table>
+ <div class="row"><span>Total</span><b style="color:${st.accent}">₹590</b></div>
+ ${st.showUpi&&biz?.upi_id?`<small class="muted">UPI: ${esc(biz.upi_id)}</small><br>`:''}
+ <small class="muted">${esc(st.footer)}</small>`}
+async function saveInvoiceStyle(){try{await saveSettings();alert('Invoice style saved ✅')}catch(e){alert(e.message)}}
+async function previewLatestPdf(){if(!invoices.length)return alert('Make a bill first');await downloadPdfBill(invoices[0].id)}
+function hexRgb(hex){const n=parseInt((hex||'#c40f24').slice(1),16);
+ return[((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255]}
+function pdfText(s){return String(s??'').replace(/₹/g,'Rs.').replace(/[^\x20-\x7E]/g,'')
+ .replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)')}
+function wrapPdf(s,max){const words=String(s||'').split(/\s+/);const lines=[];let line='';
+ for(const w of words){if((line+' '+w).trim().length>max){if(line)lines.push(line);line=w}else line=(line+' '+w).trim()}
+ if(line)lines.push(line);return lines.length?lines:['']}
+function amountWords(num){num=Math.round(num);if(!num)return'Zero Rupees Only';
+ const ones=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'];
+ const tens=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+ const two=n=>n<20?ones[n]:tens[Math.floor(n/10)]+(n%10?' '+ones[n%10]:'');
+ const three=n=>(Math.floor(n/100)?ones[Math.floor(n/100)]+' Hundred'+(n%100?' ':''):'')+(n%100?two(n%100):'');
+ let out='';const crore=Math.floor(num/10000000);num%=10000000;const lakh=Math.floor(num/100000);num%=100000;
+ const thousand=Math.floor(num/1000);num%=1000;
+ if(crore)out+=three(crore)+' Crore ';if(lakh)out+=two(lakh)+' Lakh ';
+ if(thousand)out+=two(thousand)+' Thousand ';if(num)out+=three(num);
+ return out.trim()+' Rupees Only'}
+function makeInvoicePdf(inv,party){
+ const st=parseInvoiceStyle();const sizes={A4:[595,842],A5:[420,595],'80mm':[226,640]};
+ const[W,H]=sizes[st.paper]||sizes.A4;const thermal=st.paper==='80mm'||st.theme==='thermal';
+ const margin=thermal?14:38;const right=W-margin;const accent=hexRgb(st.accent);
+ const pages=[];let cmds=[];let y=H-margin;
+ const newPage=()=>{pages.push(cmds.join('\n'));cmds=[];y=H-margin};
+ const ensure=h=>{if(y-h<margin+24)newPage()};
+ const color=c=>cmds.push(`${c[0].toFixed(3)} ${c[1].toFixed(3)} ${c[2].toFixed(3)} rg`);
+ const rect=(x,yy,w,h,c)=>{color(c);cmds.push(`${x} ${yy} ${w} ${h} re f`)};
+ const text=(s,x,yy,size=10,bold=false,c=[0.08,0.12,0.25],align='left')=>{
+  const str=pdfText(s);let xx=x;const width=str.length*size*(bold?0.58:0.52);
+  if(align==='right')xx=x-width;if(align==='center')xx=x-width/2;
+  color(c);cmds.push(`BT /${bold?'F2':'F1'} ${size} Tf ${xx.toFixed(1)} ${yy.toFixed(1)} Td (${str}) Tj ET`)};
+ const line=(yy,c=[0.85,0.89,0.95])=>{color(c);cmds.push(`0.7 w ${margin} ${yy} m ${right} ${yy} l S`)};
+ const money=p=>'Rs. '+((+p||0)/100).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const logo=st.logo||(biz.name||'BBK').slice(0,2).toUpperCase();
+ if(st.theme==='premium'){rect(0,H-74,W,74,[0.08,0.08,0.1]);text(logo+'  '+biz.name,margin,H-42,thermal?13:19,true,[0.85,0.65,0.15]);y=H-96}
+ else if(st.theme==='modern'){rect(0,H-58,W,58,accent);text(logo+'  '+biz.name,margin,H-38,thermal?12:18,true,[1,1,1]);y=H-82}
+ else{rect(margin,y-5,42,5,accent);y-=22;text(logo+'  '+biz.name,margin,y,thermal?13:19,true,accent);y-=16}
+ if(st.showAddress&&biz.address)for(const l of wrapPdf(biz.address,thermal?34:72)){text(l,margin,y,9);y-=12}
+ const contact=[st.showPhone?biz.phone:'',st.showGstin&&biz.gstin?'GSTIN '+biz.gstin:'',biz.state_code?'State '+biz.state_code:''].filter(Boolean).join('  |  ');
+ if(contact){for(const l of wrapPdf(contact,thermal?34:72)){text(l,margin,y,9);y-=12}}
+ y-=8;text(st.title.toUpperCase(),thermal?W/2:margin,y,thermal?13:17,true,accent,thermal?'center':'left');
+ if(!thermal)text(inv.number,right,y,12,true,[0.08,0.12,0.25],'right');
+ y-=18;line(y,accent);y-=20;
+ text('Bill To',margin,y,10,true);text('Invoice Details',thermal?margin:right,y,10,true,[0.08,0.12,0.25],thermal?'left':'right');y-=14;
+ text(party?party.name:'Walk-in Customer',margin,y,10);
+ if(!thermal)text('Date: '+inv.date,right,y,10,false,[0.08,0.12,0.25],'right');y-=13;
+ if(party?.phone)text(party.phone,margin,y,9);
+ if(thermal)text(inv.number+'  |  '+inv.date,margin,y,9);y-=20;
+ const cols=thermal?{item:margin,qty:W-112,amt:right}
+  :{item:margin,hsn:margin+(st.showHsn?245:0),qty:right-150,rate:right-82,amt:right};
+ ensure(30);rect(margin,y-5,right-margin,22,accent);
+ text('# Item',cols.item+5,y+2,9,true,[1,1,1]);
+ if(!thermal&&st.showHsn)text('HSN',cols.hsn,y+2,9,true,[1,1,1]);
+ text('Qty',cols.qty,y+2,9,true,[1,1,1]);if(!thermal)text('Rate',cols.rate,y+2,9,true,[1,1,1],'right');
+ text('Amount',cols.amt-5,y+2,9,true,[1,1,1],'right');y-=24;
+ inv.items.forEach((item,n)=>{const lines=wrapPdf(`${n+1}. ${item.description}`,thermal?24:38);
+  ensure(16*lines.length+8);
+  lines.forEach((l,i)=>{text(l,cols.item+5,y,9);if(i===0){
+   if(!thermal&&st.showHsn)text(item.hsn||'-',cols.hsn,y,9);
+   text(String(item.qty),cols.qty,y,9);
+   if(!thermal)text(money(item.rate_paise),cols.rate,y,9,false,[0.08,0.12,0.25],'right');
+   text(money(item.amount_paise),cols.amt-5,y,9,false,[0.08,0.12,0.25],'right')}y-=13});
+  line(y+4);y-=6});
+ ensure(150);y-=4;
+ const totalRow=(label,value,bold=false,c=[0.08,0.12,0.25])=>{text(label,thermal?margin:right-170,y,10,bold);text(value,right,y,10,bold,c,'right');y-=15};
+ totalRow('Subtotal',money(inv.subtotal_paise));
+ if(inv.discount_paise)totalRow('Discount','- '+money(inv.discount_paise));
+ if(inv.cgst_paise)totalRow('CGST',money(inv.cgst_paise));
+ if(inv.sgst_paise)totalRow('SGST',money(inv.sgst_paise));
+ if(inv.igst_paise)totalRow('IGST',money(inv.igst_paise));
+ y-=10;rect(thermal?margin:right-190,y-5,thermal?right-margin:190,24,accent);
+ text('TOTAL',thermal?margin+8:right-180,y+2,11,true,[1,1,1]);
+ text(money(inv.total_paise),right-8,y+2,11,true,[1,1,1],'right');y-=32;
+ totalRow('Paid',money(inv.paid_paise));
+ totalRow('Balance',money(inv.total_paise-inv.paid_paise),true,inv.total_paise>inv.paid_paise?[0.77,0.06,0.14]:[0.04,0.54,0.29]);
+ if(st.showWords){y-=4;text('Amount in words:',margin,y,9,true);y-=13;
+  for(const l of wrapPdf(amountWords(inv.total_paise/100),thermal?34:78)){text(l,margin,y,9);y-=12}}
+ if(st.showUpi&&biz.upi_id){y-=6;text('Pay by UPI: '+biz.upi_id,margin,y,10,true,accent);y-=16}
+ if(st.terms){y-=4;text('Terms:',margin,y,9,true);y-=12;
+  for(const l of wrapPdf(st.terms,thermal?34:78)){text(l,margin,y,8);y-=11}}
+ y-=18;text('For '+biz.name,thermal?margin:right,y,9,false,[0.08,0.12,0.25],thermal?'left':'right');y-=28;
+ text(st.signature,thermal?margin:right,y,9,true,[0.08,0.12,0.25],thermal?'left':'right');y-=24;
+ if(st.footer)text(st.footer,W/2,y,9,false,[0.45,0.5,0.62],'center');
+ pages.push(cmds.join('\n'));
+ const objects=[];const add=o=>{objects.push(o);return objects.length};
+ const catalogId=1,pagesId=2,fontId=3,boldId=4;let nextId=5;const pageIds=[];
+ const pageObjects=pages.map(content=>{const pageId=nextId++;const contentId=nextId++;pageIds.push(pageId);
+  return[pageId,contentId,content]});
+ objects[catalogId-1]=`<< /Type /Catalog /Pages ${pagesId} 0 R >>`;
+ objects[pagesId-1]=`<< /Type /Pages /Kids [${pageIds.map(id=>id+' 0 R').join(' ')}] /Count ${pageIds.length} >>`;
+ objects[fontId-1]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>';
+ objects[boldId-1]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>';
+ for(const[pageId,contentId,content]of pageObjects){
+  objects[pageId-1]=`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 ${fontId} 0 R /F2 ${boldId} 0 R >> >> /Contents ${contentId} 0 R >>`;
+  objects[contentId-1]=`<< /Length ${content.length} >>\nstream\n${content}\nendstream`}
+ let pdf='%PDF-1.4\n';const offsets=[0];
+ objects.forEach((obj,i)=>{offsets.push(pdf.length);pdf+=`${i+1} 0 obj\n${obj}\nendobj\n`});
+ const xref=pdf.length;pdf+=`xref\n0 ${objects.length+1}\n0000000000 65535 f \n`;
+ for(let i=1;i<=objects.length;i++)pdf+=String(offsets[i]).padStart(10,'0')+' 00000 n \n';
+ pdf+=`trailer\n<< /Size ${objects.length+1} /Root ${catalogId} 0 R >>\nstartxref\n${xref}\n%%EOF`;
+ return new Blob([pdf],{type:'application/pdf'})}
+function invoiceFileName(inv){const type=inv.doc_type==='sale'?'Sale':inv.doc_type[0].toUpperCase()+inv.doc_type.slice(1);
+ const d=String(inv.date||'').split('-').reverse().join('-');
+ return `${type}_${String(inv.number).replace(/[^A-Za-z0-9_-]/g,'')}_${d}.pdf`}
+async function invoicePdfFile(id){const inv=await api('/invoices/'+id);
+ const party=parties.find(p=>p.id===inv.party_id);
+ return{inv,party,file:new File([makeInvoicePdf(inv,party)],invoiceFileName(inv),{type:'application/pdf'})}}
+async function downloadPdfBill(id){try{const{file}=await invoicePdfFile(id);
+ const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),1500)}catch(e){alert(e.message)}}
+async function sharePdfBill(id){try{const{inv,party,file}=await invoicePdfFile(id);
+ const text=`${biz.name} invoice ${inv.number} - Total ${inr(inv.total_paise)}`;
+ if(navigator.canShare&&navigator.canShare({files:[file]})){
+  await navigator.share({files:[file],title:file.name,text});return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+ alert('PDF downloaded. Open WhatsApp and attach '+file.name+' to send it to the customer.')}
+ catch(e){if(e.name!=='AbortError')alert(e.message)}}
 async function scanBarcode(){
  if(!('BarcodeDetector' in window)||!navigator.mediaDevices?.getUserMedia)
   return alert('Barcode camera is not supported in this browser. Type barcode in search.');
@@ -391,11 +571,11 @@ async function downloadBackup(){try{const d=await api('/backup');download('bbk-b
  catch(e){alert(e.message)}}
 function fillSettings(){$('setName').value=biz.name||'';$('setPhone').value=biz.phone||'';$('setAddress').value=biz.address||'';
  $('setGstin').value=biz.gstin||'';$('setUpi').value=biz.upi_id||'';$('setState').value=biz.state_code||'17';
- $('setPrefix').value=biz.invoice_prefix||'INV-';$('setCredit').checked=!!biz.allow_credit_sale;$('setNegative').checked=!!biz.allow_negative_stock}
+ $('setPrefix').value=biz.invoice_prefix||'INV-';$('setCredit').checked=!!biz.allow_credit_sale;$('setNegative').checked=!!biz.allow_negative_stock;fillInvoiceStyle()}
 async function saveSettings(){try{biz=await api('/business','PUT',{name:$('setName').value,phone:$('setPhone').value,
  address:$('setAddress').value,email:biz.email,gstin:$('setGstin').value,upi_id:$('setUpi').value,
  state_code:$('setState').value||'17',invoice_prefix:$('setPrefix').value||'INV-',
- allow_credit_sale:$('setCredit').checked,allow_negative_stock:$('setNegative').checked});
+ allow_credit_sale:$('setCredit').checked,allow_negative_stock:$('setNegative').checked,invoice_style:readInvoiceStyle()});
  $('shop').textContent=biz.name;alert('Settings saved ✅')}catch(e){alert(e.message)}}
 applyMode();
 if(token)show().catch(e=>{if(e.status===401){token='';localStorage.removeItem('bbk-token')}
