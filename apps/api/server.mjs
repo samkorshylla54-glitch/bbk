@@ -188,6 +188,79 @@ http.createServer(async (req, res) => {
       inv.items = db.prepare('SELECT * FROM invoice_items WHERE invoice_id=?').all(im[1]);
       return send(res, 200, inv);
     }
+    if (im && req.method === 'PUT' && !im[2]) {
+      const b = await body(req);
+      const old = db.prepare('SELECT * FROM invoices WHERE id=? AND business_id=?').get(im[1],u.biz);
+      if (!old) return send(res, 404, {error:'Invoice not found'});
+      if (old.status === 'cancelled') return send(res, 400, {error:'Cancelled invoice cannot be edited'});
+      if (!Array.isArray(b.items) || !b.items.length) return send(res, 400, {error:'At least one item required'});
+      const biz = db.prepare('SELECT * FROM businesses WHERE id=?').get(u.biz);
+      const type = b.doc_type || old.doc_type;
+      const intra = (b.place_of_supply || biz.state_code) === biz.state_code;
+      let subtotal=0, cgst=0, sgst=0, igst=0;
+      const lines = b.items.map(it => {
+        const taxable = Math.round(it.qty * it.rate_paise) - (it.discount_paise||0);
+        const tax = b.is_gst === false ? 0 : Math.round(taxable * (it.gst_rate||0) / 100);
+        const line = {...it, taxable, cgst: intra?Math.round(tax/2):0, sgst: intra?tax-Math.round(tax/2):0,
+                      igst: intra?0:tax, amount: taxable + tax};
+        subtotal += taxable; cgst += line.cgst; sgst += line.sgst; igst += line.igst; return line;
+      });
+      const discount = b.discount_paise || 0;
+      const total = subtotal - discount + cgst + sgst + igst;
+      const paid = b.paid_paise || 0;
+      if (type === 'sale' && paid < total && !biz.allow_credit_sale)
+        return send(res, 400, {error:'Credit sale is off in business settings'});
+      // Stock available after reversing this invoice's old movements.
+      if (type === 'sale' && !biz.allow_negative_stock) {
+        const wanted = new Map();
+        for (const l of lines) if (l.product_id) wanted.set(l.product_id,(wanted.get(l.product_id)||0)+l.qty);
+        for (const [productId,qty] of wanted) {
+          const p = db.prepare('SELECT opening_stock,name FROM products WHERE id=? AND business_id=?').get(productId,u.biz);
+          if (!p) return send(res, 400, {error:'Item not found in this business'});
+          const mv = db.prepare('SELECT COALESCE(SUM(qty),0) s FROM stock_movements WHERE product_id=?').get(productId).s;
+          const oldMove = db.prepare("SELECT COALESCE(SUM(qty),0) s FROM stock_movements WHERE business_id=? AND ref_type='invoice' AND ref_id=? AND product_id=?").get(u.biz,im[1],productId).s;
+          if ((p.opening_stock||0) + mv - oldMove < qty)
+            return send(res, 400, {error:'Not enough stock for ' + p.name});
+        }
+      }
+      db.exec('BEGIN');
+      try {
+        const moves = db.prepare("SELECT * FROM stock_movements WHERE business_id=? AND ref_type='invoice' AND ref_id=?").all(u.biz,im[1]);
+        // Net old movement per product, then reverse it once.
+        const net = new Map();
+        for (const m of moves) net.set(m.product_id,(net.get(m.product_id)||0)+m.qty);
+        for (const [productId,qty] of net) if (qty)
+          db.prepare('INSERT INTO stock_movements(business_id,product_id,qty,rate_paise,kind,ref_type,ref_id,note) VALUES(?,?,?,?,?,?,?,?)')
+            .run(u.biz,productId,-qty,0,'edit_reversal','invoice',im[1],'Invoice edited');
+        db.prepare('DELETE FROM invoice_items WHERE invoice_id=?').run(im[1]);
+        db.prepare('DELETE FROM payments WHERE business_id=? AND invoice_id=?').run(u.biz,im[1]);
+        db.prepare(`UPDATE invoices SET party_id=?,doc_type=?,date=?,place_of_supply=?,is_gst=?,subtotal_paise=?,
+          discount_paise=?,taxable_paise=?,cgst_paise=?,sgst_paise=?,igst_paise=?,total_paise=?,paid_paise=?,status=?,terms=?
+          WHERE id=? AND business_id=?`)
+          .run(b.party_id||null,type,b.date||old.date,b.place_of_supply||biz.state_code,b.is_gst===false?0:1,
+               subtotal,discount,subtotal-discount,cgst,sgst,igst,total,paid,
+               paid>=total?'paid':paid>0?'partial':'open',b.terms||old.terms||null,im[1],u.biz);
+        for (const l of lines) {
+          db.prepare(`INSERT INTO invoice_items(invoice_id,product_id,description,hsn,qty,rate_paise,discount_paise,
+            gst_rate,taxable_paise,cgst_paise,sgst_paise,igst_paise,amount_paise) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+            .run(im[1],l.product_id||null,l.description,l.hsn||null,l.qty,l.rate_paise,l.discount_paise||0,
+                 l.gst_rate||0,l.taxable,l.cgst,l.sgst,l.igst,l.amount);
+          if (l.product_id && (type==='sale'||type==='purchase'||type==='sale_return'||type==='purchase_return')) {
+            const dir = (type==='sale'||type==='purchase_return') ? -1 : 1;
+            db.prepare('INSERT INTO stock_movements(business_id,product_id,qty,rate_paise,kind,ref_type,ref_id,note) VALUES(?,?,?,?,?,?,?,?)')
+              .run(u.biz,l.product_id,dir*l.qty,l.rate_paise,type,'invoice',im[1],'Invoice edited');
+          }
+        }
+        if (paid > 0) db.prepare('INSERT INTO payments(business_id,invoice_id,party_id,direction,amount_paise,method,date) VALUES(?,?,?,?,?,?,?)')
+          .run(u.biz,im[1],b.party_id||null,type==='purchase'?'out':'in',paid,b.method||'Cash',b.date||old.date);
+        db.prepare('INSERT INTO audit_logs(business_id,user_id,action,ref_type,ref_id) VALUES(?,?,?,?,?)')
+          .run(u.biz,u.id,'invoice_edit','invoice',im[1]);
+        db.exec('COMMIT');
+        const inv = db.prepare('SELECT * FROM invoices WHERE id=?').get(im[1]);
+        inv.items = db.prepare('SELECT * FROM invoice_items WHERE invoice_id=?').all(im[1]);
+        return send(res, 200, inv);
+      } catch(e) { db.exec('ROLLBACK'); throw e; }
+    }
     if (im && req.method === 'POST' && im[2] === '/pay') {
       const b = await body(req);
       const inv = db.prepare('SELECT * FROM invoices WHERE id=? AND business_id=?').get(im[1],u.biz);
