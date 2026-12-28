@@ -1,53 +1,93 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="BBK">
 <title>BBK — Business Book Keeper</title>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui;background:#eef3fb;color:#14213d}
-header{background:#123a7a;color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center}
-main{max-width:1000px;margin:auto;padding:16px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
-.card{background:#fff;border-radius:14px;padding:16px;box-shadow:0 2px 10px #0001;margin-bottom:12px}
-input,button,select{width:100%;padding:11px;border-radius:10px;border:1px solid #ccd6e4;margin:5px 0;font-size:15px}
-button{background:#e11d2e;color:#fff;border:0;font-weight:700}.ghost{background:#fff;color:#123a7a;border:1px solid #ccd6e4}
-nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #ddd}
-nav button{flex:1;background:none;color:#333;border-radius:0;margin:0;padding:12px 4px;font-size:12px}
-.big{font-size:22px;font-weight:800}small{color:#667}@media(min-width:800px){nav{top:0;bottom:auto;right:auto;width:190px;flex-direction:column}main{margin-left:210px}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#eaf2fd;color:#1b2a4a;font-size:14px;padding-bottom:74px}
+header{background:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5;box-shadow:0 1px 6px #0001}
+.logo{width:38px;height:38px;border-radius:10px;background:#e11d2e;color:#fff;display:grid;place-items:center;font-weight:900}
+header b{font-size:16px}header small{display:block;color:#778;font-weight:400}
+.pill{margin-left:auto;background:#eef4ff;border:1px solid #cfe0ff;color:#1450b4;padding:6px 10px;border-radius:20px;font-weight:700;font-size:12px}
+main{max-width:760px;margin:auto;padding:10px}
+.tabs{display:flex;background:#fff;border-radius:12px;padding:4px;margin-bottom:10px}
+.tabs button{flex:1;border:0;background:none;padding:9px;border-radius:9px;font-weight:700;color:#667}
+.tabs button.on{background:#1450b4;color:#fff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{background:#fff;border-radius:14px;padding:13px;box-shadow:0 1px 5px #0001;margin-bottom:10px}
+.card small{color:#778}.big{font-size:20px;font-weight:850;margin-top:3px}
+.green{color:#0a8a4b}.red{color:#e11d2e}.blue{color:#1450b4}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.quick button{background:#fff;border:0;border-radius:13px;padding:11px 2px;font-size:11px;font-weight:700;box-shadow:0 1px 5px #0001}
+.quick span{display:block;font-size:21px;margin-bottom:4px}
+h3{margin:2px 0 10px;font-size:15px}
+input,select{width:100%;padding:11px;border:1px solid #d7e1ef;border-radius:10px;margin:4px 0;font-size:15px;background:#fbfdff}
+.btn{width:100%;padding:12px;border:0;border-radius:11px;background:#e11d2e;color:#fff;font-weight:800;font-size:15px;margin-top:6px}
+.btn2{background:#1450b4}.ghost{background:#fff;color:#1450b4;border:1px solid #cfe0ff}
+.row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #eef2f8}
+.badge{background:#e8f7ee;color:#0a8a4b;padding:3px 8px;border-radius:12px;font-size:11px;font-weight:800}
+.badge.warn{background:#fff2e0;color:#b45a00}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #e3eaf4;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;background:none;border:0;padding:8px 2px 6px;font-size:11px;color:#778;font-weight:700}
+nav button span{display:block;font-size:20px}nav button.on{color:#e11d2e}
+pre{white-space:pre-wrap;font-family:inherit}
+@media(min-width:800px){.grid{grid-template-columns:repeat(3,1fr)}}
 </style></head><body>
-<header><b>BBK</b><span>Business Book Keeper</span></header>
+<header><div class="logo">B</div><div><b id="shop">BBK</b><small>Business Book Keeper</small></div>
+<button class="pill" onclick="show()">↻ Refresh</button></header>
 <main>
-<section id="auth" class="card"><h2>Login / Register</h2>
-<input id="biz" placeholder="Business name (register only)"><input id="name" placeholder="Your name">
+<section id="auth" class="card"><h3>Welcome 👋</h3>
+<input id="biz" placeholder="Business name (new account)"><input id="name" placeholder="Your name">
 <input id="email" placeholder="Email"><input id="pass" type="password" placeholder="Password">
-<button onclick="register()">Register</button><button class="ghost" onclick="login()">Login</button>
-<p id="msg"></p></section>
+<button class="btn" onclick="register()">Create Account</button>
+<button class="btn ghost" onclick="login()">Login</button><p id="msg" class="red"></p></section>
+
 <section id="app" style="display:none">
+<div class="tabs"><button class="on">Transaction Details</button><button onclick="alert('Parties in BBK API — screen coming next')">Party Details</button></div>
+<div class="quick">
+<button onclick="document.getElementById('productCard').scrollIntoView()"><span>🧾</span>Add Txn</button>
+<button onclick="reports()"><span>💰</span>Payment-In</button>
+<button onclick="document.getElementById('jobCard').scrollIntoView()"><span>🔧</span>Job Card</button>
+<button onclick="reports()"><span>📊</span>Reports</button></div>
 <div class="grid" id="dash"></div>
-<div class="card"><h3>Add Product</h3><input id="pname" placeholder="Product name">
-<input id="pprice" type="number" placeholder="Sale price ₹"><input id="pcost" type="number" placeholder="Purchase price ₹">
-<input id="pstock" type="number" placeholder="Stock"><button onclick="addProduct()">Add Product</button>
-<div id="products"></div></div>
-<div class="card"><h3>Garage Job Card</h3><input id="reg" placeholder="Vehicle number">
-<input id="complaint" placeholder="Complaint"><input id="labour" type="number" placeholder="Labour ₹">
-<button onclick="addJob()">Create Job Card</button><div id="jobs"></div></div>
-<div class="card"><h3>Reports</h3><button class="ghost" onclick="reports()">Profit, GST & Summary</button>
-<pre id="report" style="white-space:pre-wrap"></pre></div>
+<div class="card" id="productCard"><h3>📦 Items</h3>
+<input id="pname" placeholder="Item name"><input id="pprice" type="number" placeholder="Sale price ₹">
+<input id="pcost" type="number" placeholder="Purchase price ₹"><input id="pstock" type="number" placeholder="Stock qty">
+<button class="btn" onclick="addProduct()">+ Add Item</button><div id="products"></div></div>
+<div class="card" id="jobCard"><h3>🔧 Garage Job Card</h3>
+<input id="reg" placeholder="Vehicle number"><input id="complaint" placeholder="Complaint">
+<input id="labour" type="number" placeholder="Labour ₹">
+<button class="btn btn2" onclick="addJob()">Create Job Card</button><div id="jobs"></div></div>
+<div class="card"><h3>📊 Reports</h3><button class="btn ghost" onclick="reports()">Profit · GST · Summary</button>
+<pre id="report"></pre></div>
 </section></main>
-<nav><button>🏠 Home</button><button>📦 Items</button><button>🧾 Bills</button><button>🔧 Garage</button><button>☰ More</button></nav>
+<nav><button class="on"><span>🏠</span>Home</button><button onclick="document.getElementById('productCard').scrollIntoView()"><span>📦</span>Items</button>
+<button><span>🧾</span>Billing</button><button onclick="document.getElementById('jobCard').scrollIntoView()"><span>🔧</span>Garage</button>
+<button onclick="reports()"><span>☰</span>More</button></nav>
 <script>
 let token=localStorage.getItem('bbk-token')||'';
-const $=id=>document.getElementById(id), inr=p=>'₹'+(p/100).toLocaleString('en-IN');
+const $=id=>document.getElementById(id),inr=p=>'₹'+(p/100).toLocaleString('en-IN');
 async function api(path,method='GET',body){const r=await fetch(path,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:body?JSON.stringify(body):undefined});const d=await r.json();if(!r.ok)throw new Error(d.error||'Error');return d}
 async function register(){try{const d=await api('/auth/register','POST',{businessName:$('biz').value,name:$('name').value,email:$('email').value,password:$('pass').value});token=d.token;localStorage.setItem('bbk-token',token);show()}catch(e){$('msg').textContent=e.message}}
 async function login(){try{const d=await api('/auth/login','POST',{email:$('email').value,password:$('pass').value});token=d.token;localStorage.setItem('bbk-token',token);show()}catch(e){$('msg').textContent=e.message}}
-async function show(){$('auth').style.display='none';$('app').style.display='block';const d=await api('/dashboard');
- $('dash').innerHTML=[['Today Sales',d.todaySalesPaise],['Month Sales',d.monthSalesPaise],['Receivables',d.receivablesPaise],['Payables',d.payablesPaise],['Stock Value',d.inventoryValuePaise],['Expenses (month)',d.monthExpensesPaise]]
- .map(([k,v])=>`<div class="card"><small>${k}</small><div class="big">${inr(v)}</div></div>`).join('')
- +`<div class="card"><small>Low stock</small><div>${d.lowStock.map(p=>p.name+' ('+p.stock+')').join(', ')||'None'}</div></div>`;
- const ps=await api('/products');$('products').innerHTML=ps.map(p=>`<p>${p.name} · stock ${p.stock} · ${inr(p.sale_price_paise)}</p>`).join('');
- const js=await api('/job-cards');$('jobs').innerHTML=js.map(j=>`<p>${j.number} ${j.reg_no} · ${j.status}</p>`).join('');}
+async function show(){$('auth').style.display='none';$('app').style.display='block';
+ try{const b=await api('/business');$('shop').textContent=b.name}catch(e){}
+ const d=await api('/dashboard');
+ $('dash').innerHTML=[["You'll Get",d.receivablesPaise,'green'],["You'll Give",d.payablesPaise,'red'],
+ ['Today Sale',d.todaySalesPaise,'blue'],['Month Sale',d.monthSalesPaise,'blue'],
+ ['Stock Value',d.inventoryValuePaise,''],['Month Expenses',d.monthExpensesPaise,'red']]
+ .map(([k,v,c])=>`<div class="card"><small>${k}</small><div class="big ${c}">${inr(v)}</div></div>`).join('')
+ +`<div class="card"><small>⚠️ Low Stock</small><div style="margin-top:5px">${d.lowStock.length?d.lowStock.map(p=>p.name+' ('+p.stock+')').join(', '):'All good ✅'}</div></div>
+   <div class="card"><small>Recent Bills</small><div style="margin-top:5px">${d.recent.length?d.recent.map(i=>i.number+' '+inr(i.total_paise)).join('<br>'):'No bills yet'}</div></div>`;
+ const ps=await api('/products');
+ $('products').innerHTML=ps.length?ps.map(p=>`<div class="row"><div><b>${p.name}</b><br><small>Sale ${inr(p.sale_price_paise)}</small></div><span class="badge ${p.stock<=p.min_stock?'warn':''}">Stock ${p.stock}</span></div>`).join(''):'<p><small>No items yet. Add your first item above.</small></p>';
+ const js=await api('/job-cards');
+ $('jobs').innerHTML=js.length?js.map(j=>`<div class="row"><div><b>${j.number}</b> ${j.reg_no}</div><span class="badge">${j.status}</span></div>`).join(''):'<p><small>No job cards yet.</small></p>';}
 async function addProduct(){await api('/products','POST',{name:$('pname').value,sale_price_paise:+$('pprice').value*100,purchase_price_paise:+$('pcost').value*100,opening_stock:+$('pstock').value});show()}
 async function addJob(){const v=await api('/vehicles','POST',{reg_no:$('reg').value});
  await api('/job-cards','POST',{vehicle_id:v.id,complaint:$('complaint').value,labour_paise:+$('labour').value*100});show()}
-async function reports(){const [pl,gst,sum]=await Promise.all([api('/reports/profit-loss'),api('/reports/gst'),api('/reports/summary')]);
- $('report').textContent='Net profit: '+inr(pl.netProfitPaise)+'\nGST net payable: '+inr(gst.netPayablePaise??gst.gstr3bPreparation.netPayablePaise)+'\nJob cards: '+sum.jobCards+' (open '+sum.openJobCards+')\n'+gst.note}
-if(token)show().catch(()=>{localStorage.removeItem('bbk-token')});
+async function reports(){const[pl,gst,sum]=await Promise.all([api('/reports/profit-loss'),api('/reports/gst'),api('/reports/summary')]);
+ $('report').textContent='Net profit: '+inr(pl.netProfitPaise)+'\nGST net payable: '+inr(gst.gstr3bPreparation.netPayablePaise)+'\nJob cards: '+sum.jobCards+' (open '+sum.openJobCards+')\n'+gst.note;
+ $('report').scrollIntoView()}
+if(token)show().catch(()=>localStorage.removeItem('bbk-token'));
 </script></body></html>
