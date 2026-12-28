@@ -90,6 +90,17 @@ async function sendOtpSms(phone, otp) {
   return {configured:false,provider:null};
 }
 
+
+function amountWordsServer(num){num=Math.round(num);if(!num)return'Zero Rupees Only';
+ const ones=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'];
+ const tens=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+ const two=n=>n<20?ones[n]:tens[Math.floor(n/10)]+(n%10?' '+ones[n%10]:'');
+ const three=n=>(Math.floor(n/100)?ones[Math.floor(n/100)]+' Hundred'+(n%100?' ':''):'')+(n%100?two(n%100):'');
+ let out='';const crore=Math.floor(num/10000000);num%=10000000;const lakh=Math.floor(num/100000);num%=100000;
+ const thousand=Math.floor(num/1000);num%=1000;
+ if(crore)out+=three(crore)+' Crore ';if(lakh)out+=two(lakh)+' Lakh ';
+ if(thousand)out+=two(thousand)+' Thousand ';if(num)out+=three(num);
+ return out.trim()+' Rupees Only'}
 const reminderProvider=()=>process.env.TWILIO_ACCOUNT_SID&&process.env.TWILIO_AUTH_TOKEN&&process.env.TWILIO_WHATSAPP_FROM
  ?'WhatsApp API':process.env.TWILIO_ACCOUNT_SID&&process.env.TWILIO_AUTH_TOKEN&&process.env.TWILIO_FROM_NUMBER?'SMS':null;
 async function sendCreditMessage(phone,text){
@@ -592,7 +603,7 @@ http.createServer(async (req, res) => {
     if (req.url === '/reminders/settings' && req.method === 'GET') {
       const biz=db.prepare('SELECT reminder_settings FROM businesses WHERE id=?').get(u.biz);
       let settings={enabled:true,everyDays:1,minDueRupees:1,
-        template:'Namaste {name}, your credit balance with {shop} is {amount}. Please pay when possible. Thank you!'};
+        template:'Namaste {name}, your credit balance with {shop} is {amount} ({amountWords}). Please pay when possible. Thank you!'};
       try{settings={...settings,...JSON.parse(biz?.reminder_settings||'{}')}}catch{}
       return send(res,200,{settings,provider:reminderProvider(),
         dueCount:creditCustomers(u.biz,(settings.minDueRupees||0)*100).length});
@@ -610,14 +621,14 @@ http.createServer(async (req, res) => {
     if (req.url === '/reminders/send-credit' && req.method === 'POST') {
       const biz=db.prepare('SELECT * FROM businesses WHERE id=?').get(u.biz);
       let settings={enabled:true,everyDays:1,minDueRupees:1,
-        template:'Namaste {name}, your credit balance with {shop} is {amount}. Please pay when possible. Thank you!'};
+        template:'Namaste {name}, your credit balance with {shop} is {amount} ({amountWords}). Please pay when possible. Thank you!'};
       try{settings={...settings,...JSON.parse(biz?.reminder_settings||'{}')}}catch{}
       const due=creditCustomers(u.biz,(settings.minDueRupees||0)*100);
       const results=[];
       for(const party of due){
         const amount='Rs.'+(party.receivable_paise/100).toFixed(2);
         const text=settings.template.replaceAll('{name}',party.name)
-          .replaceAll('{shop}',biz.name).replaceAll('{amount}',amount);
+          .replaceAll('{shop}',biz.name).replaceAll('{amount}',amount).replaceAll('{amountWords}',amountWordsServer(party.receivable_paise/100));
         const phone='91'+normalizePhone(party.phone);
         let status='queued',provider=reminderProvider();
         if(provider){try{await sendCreditMessage(party.phone,text);status='sent'}
@@ -625,7 +636,7 @@ http.createServer(async (req, res) => {
         db.prepare('INSERT INTO reminder_logs(business_id,party_id,channel,status,amount_paise,created_at) VALUES(?,?,?,?,?,?)')
           .run(u.biz,party.id,provider||'WhatsApp link',status,party.receivable_paise,Date.now());
         results.push({partyId:party.id,name:party.name,phone:party.phone,
-          amountPaise:party.receivable_paise,status,text,
+          amountPaise:party.receivable_paise,amountWords:amountWordsServer(party.receivable_paise/100),status,text,
           whatsappUrl:'https://wa.me/'+phone+'?text='+encodeURIComponent(text)});
       }
       settings.lastAutoAt=Date.now();
