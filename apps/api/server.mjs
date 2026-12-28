@@ -34,7 +34,7 @@ const hash = p => { const s = crypto.randomBytes(16).toString('hex');
   return s + ':' + crypto.scryptSync(p, s, 64).toString('hex'); };
 const verify = (p, stored) => { const [s, h] = stored.split(':');
   return crypto.timingSafeEqual(Buffer.from(h, 'hex'), crypto.scryptSync(p, s, 64)); };
-const token = u => { const body = Buffer.from(JSON.stringify({id:u.id,biz:u.business_id,role:u.role,exp:Date.now()+7*864e5})).toString('base64url');
+const token = u => { const body = Buffer.from(JSON.stringify({id:u.id,biz:u.business_id,role:u.role,exp:Date.now()+365*864e5})).toString('base64url');
   return body + '.' + crypto.createHmac('sha256', SECRET).update(body).digest('base64url'); };
 const auth = req => { try { const [body, sig] = (req.headers.authorization||'').replace('Bearer ','').split('.');
   if (crypto.createHmac('sha256', SECRET).update(body).digest('base64url') !== sig) return null;
@@ -237,6 +237,31 @@ http.createServer(async (req, res) => {
       return send(res, 200, {token: token(u), role: u.role});
     }
 
+    
+    if (req.url === '/auth/restore-session' && req.method === 'POST') {
+      const b=await body(req);const backup=b.backup||{};const acct=backup.account||{};const bizx=backup.business||{};
+      try{const [tbody,sig]=String(b.oldToken||'').split('.');
+       if(crypto.createHmac('sha256',SECRET).update(tbody).digest('base64url')!==sig)
+        return send(res,401,{error:'Session expired. Login once again.'});
+      }catch{return send(res,401,{error:'Session expired. Login once again.'})}
+      const email=String(acct.email||bizx.email||'').trim().toLowerCase();
+      if(!email||!acct.password_hash)return send(res,400,{error:'Backup account missing'});
+      const existing=db.prepare('SELECT * FROM users WHERE email=?').get(email);
+      if(existing)return send(res,200,{token:token(existing),role:existing.role,restored:false});
+      const phone=normalizePhone(acct.phone||bizx.phone||'');
+      db.exec('BEGIN');
+      try{
+        const biz=db.prepare(`INSERT INTO businesses(name,address,city,district,pin_code,landmark,phone,phone2,description,logo,email,gstin,state_code,upi_id,allow_negative_stock,allow_credit_sale,invoice_prefix,invoice_next,invoice_style)
+         VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(bizx.name||'My Shop',bizx.address||null,bizx.city||null,bizx.district||null,bizx.pin_code||null,bizx.landmark||null,phone||null,bizx.phone2||null,bizx.description||null,bizx.logo||null,email,bizx.gstin||null,bizx.state_code||'17',bizx.upi_id||null,bizx.allow_negative_stock?1:0,bizx.allow_credit_sale===0?0:1,bizx.invoice_prefix||'INV-',bizx.invoice_next||1,bizx.invoice_style||null);
+        const user=db.prepare('INSERT INTO users(business_id,name,email,phone,password_hash,role) VALUES(?,?,?,?,?,?)')
+         .run(biz.lastInsertRowid,acct.name||bizx.name||'Owner',email,phone||null,acct.password_hash,acct.role||'owner');
+        for(const a of [['Cash','cash'],['Bank','bank'],['Sales','income'],['Purchases','expense'],['Expenses','expense']])
+         db.prepare('INSERT INTO accounts(business_id,name,type) VALUES(?,?,?)').run(biz.lastInsertRowid,a[0],a[1]);
+        db.exec('COMMIT');
+        const u=db.prepare('SELECT * FROM users WHERE id=?').get(user.lastInsertRowid);
+        return send(res,200,{token:token(u),role:u.role,restored:true});
+      }catch(e){db.exec('ROLLBACK');return send(res,500,{error:e.message})}
+    }
     if (req.url === '/auth/login-restore' && req.method === 'POST') {
       const b=await body(req);const identifier=String(b.identifier||'').trim();
       const backup=b.backup||{};const acct=backup.account||{};const bizx=backup.business||{};

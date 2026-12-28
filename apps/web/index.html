@@ -113,7 +113,7 @@ body.darkbbk{background:#101827;color:#eef3ff}body.darkbbk .card{background:#1a2
 <header><button class="logo" id="shopLogo" onclick="openProfile()" aria-label="Business Profile">B</button>
 <div class="grow"><b id="shop">BBK</b><small>Business Book Keeper</small></div>
 <button class="pill" onclick="openProfile()">👤 Profile</button>
-<div class="headbtn"><button id="modeBtn" class="pill" onclick="toggleMode()">🔒 Staff</button><button class="pill" onclick="show()">↻</button></div></header>
+<div class="headbtn"><button id="modeBtn" class="pill" onclick="toggleMode()">🔒 Staff</button></div></header>
 <main>
 <section id="auth" class="card"><h3 id="authTitle">🔐 Login to BBK</h3><p class="muted">Fast billing, stock, udhar, GST and profit — for every business.</p>
 <div class="grid2"><button id="loginTab" class="btn btn2" onclick="setAuthMode('login')">Login</button>
@@ -202,7 +202,7 @@ body.darkbbk{background:#101827;color:#eef3ff}body.darkbbk .card{background:#1a2
 
 <div class="view" id="view-dashboard">
 <div class="card"><h3>📊 Dashboard</h3><p class="muted">Track sale, purchase, expense, cash, stock, udhar and GST.</p>
-<div class="two"><button class="btn btn2" onclick="show();go('dashboard')">↻ Refresh Dashboard</button>
+<div class="two"><button class="btn btn2" onclick="go('dashboard')">📊 Dashboard</button>
 <button class="btn ghost" onclick="go('more');reports()">Full Reports</button></div></div>
 <div class="grid" id="dashboardCards"></div>
 <div class="card"><h3>📈 Last 7 Days Sale</h3><div id="salesChart"></div></div>
@@ -1933,6 +1933,13 @@ async function saveSettings(){
  if(target&&invoice)target.appendChild(invoice);
  const expense=$('expenseCard');if(expense)$('expenseModalBody').appendChild(expense)})();
 applyMode();applyBbkSettings();if(localStorage.getItem('bbk-login-id'))$('email').value=localStorage.getItem('bbk-login-id');
-if(token)show().catch(e=>{if(e.status===401){token='';localStorage.removeItem('bbk-token')}
+async function restoreSessionOnce(){try{const backup=JSON.parse(localStorage.getItem('bbk-phone-backup')||'null');
+ if(!backup||!token)return false;
+ const r=await fetch('/auth/restore-session',{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({oldToken:token,backup})});
+ if(!r.ok)return false;const d=await r.json();token=d.token;localStorage.setItem('bbk-token',token);
+ await show();return true}catch(e){return false}}
+if(token)show().catch(async e=>{if(e.status===401&&await restoreSessionOnce())return;
+ if(e.status===401){token='';localStorage.removeItem('bbk-token')}
  else $('msg').textContent=e.message});
 </script></body></html>
