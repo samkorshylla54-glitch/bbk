@@ -138,6 +138,22 @@ http.createServer(async (req, res) => {
       return res.end(fs.readFileSync(new URL('../web/index.html', import.meta.url),'utf8'));
     }
 
+    if (req.url === '/privacy') {
+      res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
+      return res.end(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
+      <title>BBK Privacy Policy</title><body style="font-family:system-ui;padding:20px;line-height:1.5">
+      <h1>BBK Privacy Policy</h1><p>BBK stores business account, profile, items, bills, parties, expenses and settings to provide billing and bookkeeping.</p>
+      <p>Camera is used only when you scan barcode or supplier invoice. Invoice photos are read on your device for stock matching.</p>
+      <p>We do not sell your business data. Keep your password, owner code and backup file private.</p>
+      <p>For account/data help, contact the BBK owner/support email shown in the app profile.</p></body>`);
+    }
+    if (req.url === '/android') {
+      res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
+      return res.end(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
+      <title>Install BBK Android</title><body style="font-family:system-ui;padding:20px;line-height:1.5">
+      <h1>Install BBK on Android</h1><p>Open this site in Chrome, tap menu ⋮, then Install app or Add to Home screen.</p>
+      <p><a href="/">Open BBK</a></p></body>`);
+    }
     if (req.url === '/manifest.webmanifest') {
       res.writeHead(200,{'Content-Type':'application/manifest+json'});
       return res.end(JSON.stringify({name:'BBK — Business Book Keeper',short_name:'BBK',
