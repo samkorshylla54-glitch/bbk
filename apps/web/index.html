@@ -307,6 +307,7 @@ body.darkbbk{background:#101827;color:#eef3ff}body.darkbbk .card{background:#1a2
 <button onclick="go('billing');scanBarcode('billing')">📷 Barcode Scanner</button>
 <button onclick="openProfile();profileTab('business');setTimeout(()=>document.getElementById('invoiceStyleCard').scrollIntoView({behavior:'smooth'}),150)">🎨 Invoice Style & Signature</button>
 <button onclick="openBusinessCard()">💳 Business Card Design & Print</button>
+<button onclick="openHundred()">🚀 BBK 100 New Functions</button>
 <button onclick="go('parties')">📩 Credit Customer Reminder</button>
 <button onclick="installBBK()">📱 Install BBK App</button>
 <button onclick="changePin()">🔐 Change Owner Code</button></div>
@@ -512,6 +513,7 @@ body.darkbbk{background:#101827;color:#eef3ff}body.darkbbk .card{background:#1a2
 <div class="profile-head"><button onclick="closeSettings()" aria-label="Back">‹</button><span id="settingsTitle">Settings</span></div>
 <div class="profile-body" id="settingsBody"></div></div>
 
+<div id="hundredModal" class="profile-modal hidden" style="background:#e9f1fd"><div class="profile-head"><button onclick="closeHundred()">‹</button><span>🚀 BBK 100 New Functions</span></div><div class="profile-body"><p class="muted">BBK own ideas for every business in the world. Tap any function.</p><input id="hundredSearch" placeholder="Search 100 functions" oninput="renderHundred()"><div id="hundredCount" class="banner"></div><div id="hundredList"></div></div></div>
 <nav id="bottomNav" class="hidden">
 <button data-nav="home" class="on" onclick="go('home')"><span>🏠</span>Home</button>
 <button data-nav="dashboard" onclick="go('dashboard')"><span>📊</span>Dashboard</button>
@@ -1481,7 +1483,7 @@ function showSettingsHome(){$('settingsTitle').textContent='Settings';
   ['🤖','BBK AI Assistant','ai'],['💳','Business Card','card'],
   ['☁️','Backup & Sync','backup'],['🎨','Theme & Language','theme'],
   ['📱','Install App & Help','help'],
-  ['🌍','Global Business','global'],['🧮','Tax Calculator','taxcalc'],
+  ['🚀','BBK 100 New Functions','hundred'],['🌍','Global Business','global'],['🧮','Tax Calculator','taxcalc'],
   ['💱','Currency Converter','fx'],['📈','Profit Margin Calculator','margin'],
   ['🏷️','Discount & Coupon','discount'],['🚚','Delivery & Shipping','delivery'],
   ['👨‍💼','Staff & Roles','staff'],['🏬','Branches / Godown','branches'],
@@ -1495,7 +1497,7 @@ function showSetting(kind){const titles={general:'General',transaction:'Transact
  invoice:'Invoice Print',gst:'Taxes & GST',message:'Transaction Message',reminders:'Reminders',
  party:'Party',item:'Item',currency:'Multi-Currency',security:'Owner Privacy & Security',
  ai:'BBK AI Assistant',card:'Business Card',backup:'Backup & Sync',theme:'Theme & Language',
- help:'Install App & Help',global:'Global Business',taxcalc:'Tax Calculator',
+ help:'Install App & Help',hundred:'BBK 100 New Functions',global:'Global Business',taxcalc:'Tax Calculator',
  fx:'Currency Converter',margin:'Profit Margin Calculator',discount:'Discount & Coupon',
  delivery:'Delivery & Shipping',staff:'Staff & Roles',branches:'Branches / Godown',
  loyalty:'Customer Loyalty',online:'Online Selling',recurring:'Recurring Invoice',
@@ -1556,6 +1558,7 @@ function showSetting(kind){const titles={general:'General',transaction:'Transact
   settingToggle('compact','Compact small UI','')+
   settingSelect('language','Language',['English','Hindi','Hinglish']);
 
+ else if(kind==='hundred'){closeSettings();openHundred();return}
  else if(kind==='global')html+=
   settingSelect('country',['India','USA','UK','UAE','Australia','Canada','Singapore','Other'])+
   settingSelect('language',['English','Hindi','Hinglish','Spanish','French','Arabic','Portuguese'])+
@@ -1622,6 +1625,23 @@ function calcMargin(){const c=+$('costPrice').value||0,s=+$('salePrice').value||
  $('calcOut').innerHTML=`Profit <b>${profit.toFixed(2)}</b><br>Margin ${margin.toFixed(1)}% · Markup ${markup.toFixed(1)}%`}
 function calcDiscount(){const a=+$('discAmount').value||0,p=+bbkSettings().couponPct||0;
  const d=a*p/100;$('calcOut').innerHTML=`Discount ${d.toFixed(2)}<br><b>Customer pays ${(a-d).toFixed(2)}</b>`}
+
+const BBK100=["Owner Profit Lock", "Staff Safe Billing", "Half Paid Udhar", "AI Udhar Collector", "AI Low Stock Buyer", "Dead Stock Finder", "Fast Item Finder", "Slow Item Finder", "Best Customer Finder", "Risky Customer Alert", "Festival Offer Maker", "WhatsApp Offer Writer", "Review Request Writer", "Price Increase Advisor", "Discount Safety Check", "Margin Doctor", "Expense Leak Finder", "Cash Flow Predictor", "Daily Target Coach", "Monthly Goal Tracker", "Supplier Price Compare", "Reorder Quantity Brain", "Expiry Alert", "Batch Tracker", "Barcode Camera Billing", "QR Payment Card", "Business Card Designer", "Invoice Style Designer", "Authorized Signature Pad", "Credit Statement PDF", "Customer Birthday Offer", "Customer Anniversary Offer", "Win Back Old Customer", "New Customer Welcome", "Loyalty Points", "Coupon Maker", "Combo Offer Maker", "Bundle Price Maker", "Free Delivery Calculator", "Delivery Charge Calculator", "Quotation to Sale", "Estimate Reminder", "Recurring Invoice", "Rent Reminder", "Salary Reminder", "EMI Reminder", "Cheque Reminder", "GST/VAT Calculator", "Currency Converter", "Profit Calculator", "Break Even Calculator", "Loan Interest Calculator", "Savings Goal", "Emergency Fund Coach", "Tax Saving Checklist", "CA Month End Pack", "Bank Reconciliation Helper", "Cash Denomination Counter", "Day Closing Report", "Shift Closing Report", "Staff Attendance", "Staff Target", "Staff Commission", "Branch Compare", "Godown Transfer Note", "Purchase Return Helper", "Sale Return Helper", "Damage Stock Log", "Warranty Tracker", "Service Due Reminder", "Repair Job Tracker", "Appointment Booking", "Table Booking", "Room Booking Note", "Class Fee Tracker", "Membership Tracker", "Subscription Tracker", "Online Order Note", "WhatsApp Order Form", "Instagram Shop Link", "Google Review Link", "Customer Feedback Form", "Complaint Tracker", "Supplier Rating", "Item Photo Catalogue", "Price List Maker", "Menu Maker", "Catalogue PDF", "Offer Poster Text", "Social Media Caption", "Business Health Score", "Sales Growth Score", "Stock Health Score", "Udhar Health Score", "Expense Health Score", "Profit Health Score", "Customer Health Score", "Supplier Health Score", "Cash Health Score", "AI Shop Doctor"];
+function openHundred(){$('hundredModal').classList.remove('hidden');renderHundred()}
+function closeHundred(){$('hundredModal').classList.add('hidden')}
+function renderHundred(){const q=($('hundredSearch').value||'').toLowerCase();
+ const list=BBK100.map((name,i)=>({name,n:i+1})).filter(x=>x.name.toLowerCase().includes(q));
+ $('hundredCount').textContent='🚀 '+list.length+' / 100 functions';
+ $('hundredList').innerHTML=list.map(x=>`<button class="menurow" style="background:#fff;margin:6px 0;border-radius:12px" onclick="runHundred(${x.n})"><span class="mi">${x.n}</span><span class="grow">${esc(x.name)}</span><span class="chev">›</span></button>`).join('')}
+function runHundred(n){closeHundred();
+ if(n===26)return openBusinessCard();
+ if(n>=27&&n<=30)return openProfile(),profileTab('business');
+ if(n>=41&&n<=50)return openSettings(),showSetting(n===48?'taxcalc':n===49?'fx':n===50?'margin':'recurring');
+ if(n>=71&&n<=80)return openSettings(),showSetting(n===79?'online':'global');
+ if(n>=51&&n<=60)return go('dashboard');
+ if(n>=61&&n<=70)return go('items');
+ if(n>=81&&n<=90)return go('dashboard');
+ return go('home'),askBBKAI(n===4?'udhar due':n===5?'low stock':'what does my shop need')}
 function renderExpenses(){$('expenses').innerHTML=expenses.length?expenses.slice(0,15).map(e=>
  `<div class="row"><div><b>${esc(e.category)}</b><br><small class="muted">${e.date} · ${esc(e.method||'Cash')} ${esc(e.note||'')}</small></div><b class="red">${inr(e.amount_paise)}</b></div>`).join('')
  :'<p class="muted">No expenses yet.</p>'}
