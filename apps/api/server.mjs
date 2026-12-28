@@ -269,11 +269,21 @@ http.createServer(async (req, res) => {
     if (req.url === '/business' && req.method === 'PUT') {
       if (u.role !== 'owner') return send(res, 403, {error:'Owner only'});
       const b = await body(req);
+      const phone=normalizePhone(b.phone||'');
+      if(!String(b.name||'').trim()) return send(res,400,{error:'Enter business name'});
+      if(phone.length!==10) return send(res,400,{error:'Enter 10-digit phone / WhatsApp number'});
+      if(!String(b.address||'').trim()) return send(res,400,{error:'Enter business address'});
+      const gstin=String(b.gstin||'').trim().toUpperCase();
+      if(gstin && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gstin))
+        return send(res,400,{error:'GSTIN looks wrong. Check 15-digit GSTIN or leave blank.'});
+      const upi=String(b.upi_id||'').trim();
+      if(upi && !/^[A-Za-z0-9._-]{2,}@[A-Za-z]{2,}$/.test(upi))
+        return send(res,400,{error:'UPI ID looks wrong. Example: name@okhdfcbank or leave blank.'});
       db.prepare(`UPDATE businesses SET name=?,address=?,phone=?,email=?,gstin=?,state_code=?,upi_id=?,
         allow_negative_stock=?,allow_credit_sale=?,invoice_prefix=?,invoice_style=? WHERE id=?`)
-        .run(b.name,b.address||null,b.phone||null,b.email||null,b.gstin||null,b.state_code||'17',b.upi_id||null,
+        .run(String(b.name).trim(),String(b.address).trim(),phone,b.email||null,gstin||null,b.state_code||(gstin?gstin.slice(0,2):'17'),upi||null,
              b.allow_negative_stock?1:0,b.allow_credit_sale?1:0,b.invoice_prefix||'INV-',b.invoice_style?JSON.stringify(b.invoice_style):null,u.biz);
-      if (b.phone) db.prepare('UPDATE users SET phone=? WHERE id=?').run(b.phone,u.id);
+      db.prepare('UPDATE users SET phone=? WHERE id=?').run(phone,u.id);
       return send(res, 200, db.prepare('SELECT * FROM businesses WHERE id=?').get(u.biz));
     }
     if (req.url === '/products' && req.method === 'GET') {
