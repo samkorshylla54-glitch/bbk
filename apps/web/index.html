@@ -55,11 +55,16 @@ input[type=color]{height:42px;padding:4px}
 <header><div class="logo">B</div><div class="grow"><b id="shop">BBK</b><small>Business Book Keeper</small></div>
 <div class="headbtn"><button id="modeBtn" class="pill" onclick="toggleMode()">🔒 Staff</button><button class="pill" onclick="show()">↻</button></div></header>
 <main>
-<section id="auth" class="card"><h3>Welcome to BBK 👋</h3><p class="muted">Fast billing, stock, udhar, GST and profit — for every business.</p>
-<input id="biz" placeholder="Business name (new account)"><input id="name" placeholder="Your name">
-<input id="email" placeholder="Email or mobile number for login"><input id="regPhone" placeholder="Mobile number (for OTP reset)"><input id="pass" type="password" placeholder="Password">
-<button class="btn" onclick="register()">Create Account</button>
-<button class="btn btn2" onclick="login()">🔐 Login with Email / Mobile</button>
+<section id="auth" class="card"><h3 id="authTitle">🔐 Login to BBK</h3><p class="muted">Fast billing, stock, udhar, GST and profit — for every business.</p>
+<div class="grid2"><button id="loginTab" class="btn btn2" onclick="setAuthMode('login')">Login</button>
+<button id="registerTab" class="btn ghost" onclick="setAuthMode('register')">New Account</button></div>
+<div id="registerFields" class="hidden">
+<input id="biz" placeholder="Business name"><input id="name" placeholder="Your name">
+<input id="regPhone" placeholder="Mobile number (for login / OTP reset)"></div>
+<input id="email" placeholder="Email or mobile number">
+<input id="pass" type="password" placeholder="Password">
+<button id="createBtn" class="btn hidden" onclick="register()">Create Account</button>
+<button id="loginBtn" class="btn btn2" onclick="login()">🔐 Login</button>
 <label class="muted"><input id="showPass" type="checkbox" style="width:auto" onchange="$('pass').type=this.checked?'text':'password'"> Show password</label>
 <button class="btn ghost" onclick="toggleForgot()">Forgot Password?</button>
 <div id="forgotBox" class="hidden">
@@ -257,6 +262,16 @@ function changePin(){if(!owner)return alert('Unlock Owner mode first');
  const old=prompt('Current PIN');if(old!==(localStorage.getItem('bbk-pin')||'1234'))return alert('Wrong current PIN');
  const n=prompt('New 4-6 digit PIN');if(!/^\d{4,6}$/.test(n||''))return alert('PIN must be 4-6 digits');
  localStorage.setItem('bbk-pin',n);alert('Owner PIN changed ✅')}
+
+function setAuthMode(mode){const reg=mode==='register';
+ $('registerFields').classList.toggle('hidden',!reg);
+ $('createBtn').classList.toggle('hidden',!reg);
+ $('loginBtn').classList.toggle('hidden',reg);
+ $('authTitle').textContent=reg?'📝 Create BBK Account':'🔐 Login to BBK';
+ $('loginTab').className='btn '+(reg?'ghost':'btn2');
+ $('registerTab').className='btn '+(reg?'btn2':'ghost');
+ $('email').placeholder=reg?'Email address':'Email or mobile number';
+ $('msg').textContent=''}
 async function register(){try{const d=await api('/auth/register','POST',{businessName:$('biz').value,name:$('name').value,email:$('email').value,phone:$('regPhone').value,password:$('pass').value});
  token=d.token;localStorage.setItem('bbk-token',token);await show()}catch(e){$('msg').textContent=e.message}}
 async function login(){try{const d=await api('/auth/login','POST',{identifier:$('email').value.trim()||$('regPhone').value.trim(),password:$('pass').value});localStorage.setItem('bbk-login-id',$('email').value.trim()||$('regPhone').value.trim());
