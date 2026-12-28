@@ -115,6 +115,7 @@ body.darkbbk{background:#101827;color:#eef3ff}body.darkbbk .card{background:#1a2
 <button class="pill" onclick="openProfile()">👤 Profile</button>
 <div class="headbtn"><button id="modeBtn" class="pill" onclick="toggleMode()">🔒 Staff</button></div></header>
 <main>
+<section id="opening" class="card hidden" style="text-align:center;padding:40px 16px"><div style="font-size:44px">📒</div><h3>Opening BBK…</h3><p class="muted">Your login is saved. Please wait.</p></section>
 <section id="auth" class="card"><h3 id="authTitle">🔐 Login to BBK</h3><p class="muted">Fast billing, stock, udhar, GST and profit — for every business.</p>
 <div class="grid2"><button id="loginTab" class="btn btn2" onclick="setAuthMode('login')">Login</button>
 <button id="registerTab" class="btn ghost" onclick="setAuthMode('register')">New Account</button></div>
@@ -655,7 +656,7 @@ async function resetWithRecoveryCode(){try{const d=await api('/auth/reset-with-r
  $('pass').value='';$('recoveryCode').value='';$('recoveryNewPass').value=''}
  catch(e){$('msg').style.color='#c40f24';$('msg').textContent=e.message}}
 function logout(){token='';localStorage.removeItem('bbk-token');location.reload()}
-async function show(){
+async function show(){$('opening')?.classList.add('hidden');
  [biz,dash,products,invoices,parties,expenses]=await Promise.all([
   api('/business'),api('/dashboard'),api('/products'),api('/invoices'),api('/parties'),api('/expenses')]);
  $('auth').classList.add('hidden');$('app').classList.remove('hidden');$('bottomNav').classList.remove('hidden');
@@ -1935,6 +1936,7 @@ async function saveSettings(){
  if(target&&settings){settings.classList.add('hidden');target.appendChild(settings)}
  if(target&&invoice)target.appendChild(invoice);
  const expense=$('expenseCard');if(expense)$('expenseModalBody').appendChild(expense)})();
+if(token){$('auth').classList.add('hidden');$('opening').classList.remove('hidden')}
 applyMode();applyBbkSettings();if(localStorage.getItem('bbk-login-id'))$('email').value=localStorage.getItem('bbk-login-id');
 async function restoreSessionOnce(){try{const backup=JSON.parse(localStorage.getItem('bbk-phone-backup')||'null');
  if(!backup||!token)return false;
@@ -1942,7 +1944,17 @@ async function restoreSessionOnce(){try{const backup=JSON.parse(localStorage.get
   body:JSON.stringify({oldToken:token,backup})});
  if(!r.ok)return false;const d=await r.json();token=d.token;saveToken(token);
  await show();return true}catch(e){return false}}
-if(token)show().catch(async e=>{if(e.status===401&&await restoreSessionOnce())return;
- if(e.status===401){token='';localStorage.removeItem('bbk-token')}
- else $('msg').textContent=e.message});
+async function openSavedLogin(tries=0){
+ try{await show()}
+ catch(e){
+  if(e.status===401&&await restoreSessionOnce())return;
+  if(tries<4){$('opening').classList.remove('hidden');$('auth').classList.add('hidden');
+   setTimeout(()=>openSavedLogin(tries+1),3000);return}
+  $('opening').classList.add('hidden');
+  if(e.status===401){token='';localStorage.removeItem('bbk-token');$('auth').classList.remove('hidden')}
+  else{$('opening').innerHTML='<h3>Server is waking up…</h3><p class=muted>Your login is saved.</p><button class="btn" onclick="location.reload()">Open BBK</button>';
+   $('opening').classList.remove('hidden')}
+ }
+}
+if(token)openSavedLogin();
 </script></body></html>
