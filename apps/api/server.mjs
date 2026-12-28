@@ -108,8 +108,9 @@ http.createServer(async (req, res) => {
     }
     if (req.url === '/auth/login' && req.method === 'POST') {
       const b = await body(req);
-      const u = db.prepare('SELECT * FROM users WHERE email=?').get((b.email||'').toLowerCase());
-      if (!u || !verify(b.password||'', u.password_hash)) return send(res, 401, {error:'Invalid email or password'});
+      const identifier=b.identifier||b.email||b.phone||'';
+      const u = findResetUser(identifier);
+      if (!u || !verify(b.password||'', u.password_hash)) return send(res, 401, {error:'Invalid email/mobile or password'});
       return send(res, 200, {token: token(u), role: u.role});
     }
     if (req.url === '/auth/otp-status' && req.method === 'GET') {
