@@ -89,6 +89,24 @@ input[type=color]{height:42px;padding:4px}
 .menurow .grow{flex:1}.menurow .chev{color:#0784e8;font-size:24px;font-weight:800}
 .submenu{padding:4px 0 10px 48px}.submenu button{display:block;width:100%;text-align:left;background:#f7faff;
  border:1px solid #e0eaf8;border-radius:10px;padding:11px;margin:6px 0;font-weight:750;color:#26365e}
+.profile-modal{position:fixed;inset:0;background:#fff;z-index:70;overflow:auto;padding-bottom:92px}
+.profile-head{display:flex;align-items:center;gap:18px;padding:18px;border-bottom:1px solid #e5e9f2;
+ font-size:21px;font-weight:850;color:#39415a;position:sticky;top:0;background:#fff;z-index:2}
+.profile-head button{border:0;background:none;font-size:30px;color:#39415a}
+.profile-body{max-width:760px;margin:auto;padding:18px}
+.logo-circle{width:150px;height:150px;border:3px solid #0784e8;border-radius:50%;background:#eaf4ff;
+ display:grid;place-items:center;margin:8px auto;color:#0784e8;font-weight:800;overflow:hidden}
+.logo-circle img{width:100%;height:100%;object-fit:cover}
+.profile-tabs{display:flex;border-bottom:1px solid #dfe4ee;margin:18px -18px}
+.profile-tabs button{flex:1;border:0;background:#fff;padding:15px;font-size:16px;font-weight:800;color:#9aa3b8}
+.profile-tabs button.on{color:#e11d2e;border-bottom:3px solid #e11d2e}
+.profile-actions{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e5e9f2;
+ display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:14px 18px calc(14px + env(safe-area-inset-bottom));z-index:3}
+.profile-actions button{border:0;border-radius:28px;padding:16px;font-size:16px;font-weight:850}
+.profile-cancel{background:#ececf3;color:#77839b}.profile-save{background:#e11d2e;color:#fff}
+.sig-actions{display:flex;justify-content:center;gap:12px;margin:14px 0}
+.sig-actions button{border:0;border-radius:24px;padding:12px 22px;background:#eaf4ff;color:#0784e8;font-weight:850}
+.sig-actions button:disabled{background:#ececf3;color:#9aa3b8}
 @media(min-width:800px){.grid{grid-template-columns:repeat(3,1fr)}main{padding:14px}}
 </style></head><body>
 <header><button class="logo" id="shopLogo" onclick="openProfile()" aria-label="Business Profile">B</button>
@@ -298,7 +316,7 @@ input[type=color]{height:42px;padding:4px}
 <div class="card"><h3>App Version</h3><p class="muted">BBK 1.0</p></div>
 
 <div class="card"><h3>👤 Business Profile</h3><div id="profileSummary"></div>
-<button class="btn btn2" onclick="document.getElementById('profileSettings').scrollIntoView({behavior:'smooth'})">✏️ Add / Edit Profile</button></div>
+<button class="btn btn2" onclick="openProfile()">✏️ Add / Edit Profile</button></div>
 <div class="card" id="expenseCard"><h3>💸 Expenses</h3>
 <div class="two"><input id="expCat" placeholder="Category (Rent, Petrol, Tea)"><input id="expAmt" type="number" placeholder="Amount ₹"></div>
 <div class="two"><select id="expMethod"><option>Cash</option><option>UPI</option><option>Bank</option><option>Card</option></select>
@@ -405,6 +423,49 @@ input[type=color]{height:42px;padding:4px}
 <button class="btn ghost" onclick="saveSaleItem(true)">Save & New</button>
 <button class="btn" onclick="saveSaleItem(false)">Save</button></div>
 </div></div></div>
+
+
+<div id="profileModal" class="profile-modal hidden">
+<div class="profile-head"><button onclick="closeProfile()" aria-label="Back">‹</button><span>Business Profile</span></div>
+<div class="profile-body">
+<label class="logo-circle" id="profileLogoBox"><span style="text-align:center;font-size:28px">＋<br><small>Logo</small></span>
+<input id="profileLogoFile" type="file" accept="image/*" class="hidden" onchange="uploadProfileLogo(this)"></label>
+<p id="profilePercent" class="muted" style="text-align:center"></p>
+<div class="profile-tabs">
+<button id="profileBasicTab" class="on" onclick="profileTab('basic')">Basic Details</button>
+<button id="profileBusinessTab" onclick="profileTab('business')">Business Details</button></div>
+
+<div id="profileBasic">
+<div class="field"><label>Business Name</label><input id="profName"></div>
+<div class="field"><label>GSTIN</label><input id="profGstin"></div>
+<div class="field"><label>Phone Number 1</label><input id="profPhone" inputmode="tel"></div>
+<div class="field"><label>Phone Number 2</label><input id="profPhone2" inputmode="tel"></div>
+<div class="field"><label>Email ID</label><input id="profEmail" type="email"></div>
+</div>
+
+<div id="profileBusiness" class="hidden">
+<div class="field"><label>Business Address</label><input id="profAddress"></div>
+<div class="field"><label>City / Town</label><input id="profCity"></div>
+<div class="field"><label>District</label><input id="profDistrict"></div>
+<div class="field"><label>Pincode</label><input id="profPin" inputmode="numeric" maxlength="6"></div>
+<div class="field"><label>Landmark</label><input id="profLandmark"></div>
+<div class="field"><label>Business Description</label><input id="profDescription"></div>
+<div class="field"><label>UPI ID</label><input id="profUpi"></div>
+<h3 style="margin-top:26px">Signature</h3>
+<div style="border:2px dashed #c8cede;border-radius:8px;background:#f4f7fb;min-height:190px;display:grid;place-items:center;padding:14px">
+<img id="profileSignaturePreview" style="max-width:100%;max-height:190px" alt="Signature">
+<span id="profileNoSignature" class="muted">No signature added</span></div>
+<div class="sig-actions">
+<button onclick="changeProfileSignature()">Change</button>
+<label style="border-radius:24px;padding:12px 22px;background:#eaf4ff;color:#0784e8;font-weight:850">Upload
+<input type="file" accept="image/*" class="hidden" onchange="uploadSignature(this);setTimeout(fillProfileModal,300)"></label>
+<button onclick="removeProfileSignature()">Remove</button></div>
+</div>
+</div>
+<div class="profile-actions">
+<button class="profile-cancel" onclick="closeProfile()">Cancel</button>
+<button class="profile-save" onclick="saveProfileModal()">Save</button></div>
+</div>
 
 <nav id="bottomNav" class="hidden">
 <button data-nav="home" class="on" onclick="go('home')"><span>🏠</span>Home</button>
@@ -1018,7 +1079,7 @@ async function saveSignature(){const btn=$('saveSignatureBtn');
    pin_code:biz.pin_code,landmark:biz.landmark,phone:biz.phone,email:biz.email,gstin:biz.gstin,
    upi_id:biz.upi_id,state_code:biz.state_code,invoice_prefix:biz.invoice_prefix,
    allow_credit_sale:!!biz.allow_credit_sale,allow_negative_stock:!!biz.allow_negative_stock,
-   invoice_style:style});
+   invoice_style:style,phone2:biz.phone2,description:biz.description,logo:biz.logo});
   fillSettings();await savePhoneBackup();
   $('signatureStatus').style.color='#087a43';
   $('signatureStatus').textContent=signatureImage?'Signature saved ✅ It will come on invoice PDF.':'Signature removal saved ✅';
@@ -1240,9 +1301,61 @@ async function downloadBackup(){try{const d=await api('/backup');download('bbk-b
  catch(e){alert(e.message)}}
 
 
+
+let profileLogo='';
+function profileTab(tab){$('profileBasic').classList.toggle('hidden',tab!=='basic');
+ $('profileBusiness').classList.toggle('hidden',tab!=='business');
+ $('profileBasicTab').classList.toggle('on',tab==='basic');
+ $('profileBusinessTab').classList.toggle('on',tab==='business')}
+function fillProfileModal(){if(!biz)return;profileLogo=biz.logo||'';
+ $('profName').value=biz.name||'';$('profGstin').value=biz.gstin||'';
+ $('profPhone').value=biz.phone||'';$('profPhone2').value=biz.phone2||'';
+ $('profEmail').value=biz.email||'';$('profAddress').value=biz.address||'';
+ $('profCity').value=biz.city||'';$('profDistrict').value=biz.district||'';
+ $('profPin').value=biz.pin_code||'';$('profLandmark').value=biz.landmark||'';
+ $('profDescription').value=biz.description||'';$('profUpi').value=biz.upi_id||'';
+ const fields=[biz.logo,biz.name,biz.gstin,biz.phone,biz.phone2,biz.email,biz.address,
+  biz.pin_code,biz.description,signatureImage];
+ const done=fields.filter(Boolean).length;
+ $('profilePercent').textContent='Profile '+Math.round(done/fields.length*100)+'% Completed';
+ $('profileLogoBox').innerHTML=(profileLogo?`<img src="${profileLogo}" alt="Business logo">`
+  :'<span style="text-align:center;font-size:28px">＋<br><small>Logo</small></span>')+
+  '<input id="profileLogoFile" type="file" accept="image/*" class="hidden" onchange="uploadProfileLogo(this)">';
+ const sig=$('profileSignaturePreview');sig.src=signatureImage||'';
+ sig.classList.toggle('hidden',!signatureImage);
+ $('profileNoSignature').classList.toggle('hidden',!!signatureImage)}
+function uploadProfileLogo(input){const file=input.files?.[0];if(!file)return;
+ const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{
+  const c=document.createElement('canvas');c.width=400;c.height=400;const ctx=c.getContext('2d');
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,400,400);
+  const scale=Math.max(400/img.width,400/img.height);
+  ctx.drawImage(img,(400-img.width*scale)/2,(400-img.height*scale)/2,img.width*scale,img.height*scale);
+  profileLogo=c.toDataURL('image/jpeg',0.85);fillProfileModal();
+  $('profileLogoBox').innerHTML=`<img src="${profileLogo}" alt="Business logo"><input id="profileLogoFile" type="file" accept="image/*" class="hidden" onchange="uploadProfileLogo(this)">`};
+  img.src=reader.result};reader.readAsDataURL(file)}
+function changeProfileSignature(){closeProfile();go('more');
+ setTimeout(()=>$('signaturePad').scrollIntoView({behavior:'smooth'}),100)}
+function removeProfileSignature(){removeSignature();fillProfileModal()}
+function closeProfile(){$('profileModal').classList.add('hidden')}
+async function saveProfileModal(){
+ if(!$('profName').value.trim())return alert('Enter business name');
+ if($('profPhone').value.replace(/\D/g,'').slice(-10).length!==10)return alert('Enter Phone Number 1');
+ if(!$('profAddress').value.trim())return alert('Enter business address');
+ if(!$('profDistrict').value.trim()){profileTab('business');return alert('Enter district')}
+ if(!/^[1-9][0-9]{5}$/.test($('profPin').value.trim())){profileTab('business');return alert('Enter 6-digit Pincode')}
+ try{biz=await api('/business','PUT',{name:$('profName').value,phone:$('profPhone').value,
+  phone2:$('profPhone2').value,email:$('profEmail').value,gstin:$('profGstin').value,
+  address:$('profAddress').value,city:$('profCity').value,district:$('profDistrict').value,
+  pin_code:$('profPin').value,landmark:$('profLandmark').value,
+  description:$('profDescription').value,logo:profileLogo,upi_id:$('profUpi').value,
+  state_code:biz.state_code||'17',invoice_prefix:biz.invoice_prefix||'INV-',
+  allow_credit_sale:!!biz.allow_credit_sale,allow_negative_stock:!!biz.allow_negative_stock,
+  invoice_style:readInvoiceStyle()});
+  $('shop').textContent=biz.name;updateShopLogo();fillSettings();renderProfileBox();
+  await savePhoneBackup();closeProfile();alert('Business Profile saved ✅')}
+ catch(e){alert(e.message)}}
 function openProfile(){if(!token||!biz){$('msg').textContent='Login first, then tap Profile to add business details.';window.scrollTo({top:0,behavior:'smooth'});return}
- go('more');setTimeout(()=>{document.getElementById('profileSettings').scrollIntoView({behavior:'smooth'});
-  $('setName').focus()},150)}
+ fillProfileModal();profileTab('basic');$('profileModal').classList.remove('hidden')}
 function updateShopLogo(){const words=String(biz?.name||'BBK').trim().split(/\s+/).filter(Boolean);
  $('shopLogo').textContent=(words.slice(0,2).map(w=>w[0]).join('')||'B').toUpperCase()}
 function bizAddress(){if(!biz)return'';return [biz.address,biz.landmark,biz.city,biz.district,
@@ -1267,7 +1380,7 @@ async function saveSettings(){
  try{biz=await api('/business','PUT',{name:$('setName').value,phone:$('setPhone').value,
  address:$('setAddress').value,city:$('setCity').value,district:$('setDistrict').value,pin_code:$('setPin').value,landmark:$('setLandmark').value,email:biz.email,gstin:$('setGstin').value,upi_id:$('setUpi').value,
  state_code:$('setState').value||'17',invoice_prefix:$('setPrefix').value||'INV-',
- allow_credit_sale:$('setCredit').checked,allow_negative_stock:$('setNegative').checked,invoice_style:readInvoiceStyle()});
+ allow_credit_sale:$('setCredit').checked,allow_negative_stock:$('setNegative').checked,invoice_style:readInvoiceStyle(),phone2:biz.phone2,description:biz.description,logo:biz.logo});
  $('shop').textContent=biz.name;updateShopLogo();fillSettings();renderProfileBox();await savePhoneBackup();alert('Profile saved ✅')}catch(e){alert(e.message)}}
 applyMode();if(localStorage.getItem('bbk-login-id'))$('email').value=localStorage.getItem('bbk-login-id');
 if(token)show().catch(e=>{if(e.status===401){token='';localStorage.removeItem('bbk-token')}
