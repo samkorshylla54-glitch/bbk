@@ -215,7 +215,9 @@ body.darkbbk{background:#101827;color:#eef3ff}body.darkbbk .card{background:#1a2
 <input id="customerPhone" inputmode="tel" placeholder="Customer phone / WhatsApp"></div>
 <input id="customerAddress" placeholder="Customer address">
 <div class="two"><input id="itemSearch" placeholder="🔎 Search item / barcode" oninput="renderItemPicker()">
-<button class="btn ghost" style="margin-top:4px" onclick="scanBarcode('billing')">📷 Scan Barcode</button></div>
+<button class="btn ghost" style="margin-top:4px" onclick="scanBarcode('billing')">📷 Scan Item</button></div>
+<div class="two"><button class="btn btn2" onclick="scanBarcode('invoice')">🧾 Scan Invoice</button>
+<button class="btn btn3" onclick="scanBarcode('stock')">📦 Scan & Add Stock</button></div>
 <button class="btn" id="addItemsBtn" onclick="openSaleItemModal()">＋ Add Items to Sale</button>
 <div id="itemPicker"></div>
 <h4>Cart</h4><div id="cart"></div>
@@ -1284,8 +1286,26 @@ async function scanBarcode(target='billing'){
   controls=await reader.decodeFromVideoDevice(undefined,video,(result)=>{if(result)found(result.getText())});
  }catch(e){stop();alert('Camera permission needed. Allow camera for BBK in Safari/browser settings, then try again.')}
 }
-function handleScannedBarcode(code,target){
+async function handleScannedBarcode(code,target){
  if(target==='item'){$('pbarcode').value=code;go('items');alert('Barcode added: '+code);return}
+ if(target==='invoice'){
+  const inv=invoices.find(i=>code.toUpperCase().includes(i.number.toUpperCase()))||
+   invoices.find(i=>String(i.id)===code.trim());
+  go('billing');
+  if(inv){$('billSearch').value=inv.number;renderBills();
+   alert('Invoice found: '+inv.number+' · Total '+inr(inv.total_paise)+' · Left to pay '+inr(Math.max(0,inv.total_paise-inv.paid_paise)))}
+  else{$('billSearch').value=code;renderBills();alert('Scanned: '+code+'. Invoice not found in BBK.')}
+  return}
+ if(target==='stock'){
+  const p=products.find(x=>String(x.barcode||'')===code);
+  if(!p){go('items');$('pbarcode').value=code;
+   alert('New item barcode: '+code+'. Add item name, price and opening stock, then Save Item.');return}
+  const qty=prompt('Add stock for '+p.name+'\nCurrent stock: '+p.stock+'\nHow many add?','1');
+  if(!qty||!(+qty>0))return;
+  try{await api('/products/'+p.id+'/adjust','POST',{qty:+qty,reason:'scan-add-stock'});
+   await show();go('items');alert('Stock added ✅ '+p.name+' +'+qty)}
+  catch(e){alert(e.message)}
+  return}
  const p=products.find(x=>String(x.barcode||'')===code);
  $('itemSearch').value=code;renderItemPicker();go('billing');
  if(p){addToCart(p.id);alert('Added to bill: '+p.name)}
