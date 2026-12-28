@@ -7,6 +7,8 @@ db.exec(fs.readFileSync(new URL('../../db/migrations/001_init.sql', import.meta.
 {
   const cols = db.prepare('PRAGMA table_info(businesses)').all().map(c=>c.name);
   if (!cols.includes('invoice_style')) db.exec('ALTER TABLE businesses ADD COLUMN invoice_style TEXT');
+  for(const c of ['city','district','pin_code','landmark'])
+    if(!cols.includes(c)) db.exec('ALTER TABLE businesses ADD COLUMN '+c+' TEXT');
   const userCols = db.prepare('PRAGMA table_info(users)').all().map(c=>c.name);
   if (!userCols.includes('phone')) db.exec('ALTER TABLE users ADD COLUMN phone TEXT');
   if (!userCols.includes('recovery_code_hash')) db.exec('ALTER TABLE users ADD COLUMN recovery_code_hash TEXT');
@@ -100,6 +102,9 @@ http.createServer(async (req, res) => {
       const phone=normalizePhone(b.phone||'');
       if (phone.length!==10) return send(res,400,{error:'Enter 10-digit business phone / WhatsApp number'});
       if (!String(b.address||'').trim()) return send(res,400,{error:'Enter business address'});
+      if (!String(b.district||'').trim()) return send(res,400,{error:'Enter district'});
+      if (!/^[1-9][0-9]{5}$/.test(String(b.pin_code||b.pinCode||'').trim()))
+        return send(res,400,{error:'Enter 6-digit PIN code'});
       const gstin=String(b.gstin||'').trim().toUpperCase();
       if (gstin && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gstin))
         return send(res,400,{error:'GSTIN looks wrong. Check 15-digit GSTIN or leave blank.'});
@@ -108,8 +113,8 @@ http.createServer(async (req, res) => {
         return send(res,400,{error:'UPI ID looks wrong. Example: name@okhdfcbank or leave blank.'});
       const existing=db.prepare('SELECT id FROM users WHERE email=?').get(String(b.email).trim().toLowerCase());
       if (existing) return send(res,409,{error:'Account already exists. Tap Login tab and login with email/mobile + password.',code:'ACCOUNT_EXISTS'});
-      const biz = db.prepare('INSERT INTO businesses(name,address,phone,email,gstin,upi_id,state_code) VALUES(?,?,?,?,?,?,?)')
-        .run(String(b.businessName).trim(),String(b.address).trim(),phone,String(b.email).trim().toLowerCase(),
+      const biz = db.prepare('INSERT INTO businesses(name,address,city,district,pin_code,landmark,phone,email,gstin,upi_id,state_code) VALUES(?,?,?,?,?,?,?,?,?,?,?)')
+        .run(String(b.businessName).trim(),String(b.address).trim(),String(b.city||'').trim()||null,String(b.district).trim(),String(b.pin_code||b.pinCode).trim(),String(b.landmark||'').trim()||null,phone,String(b.email).trim().toLowerCase(),
              gstin||null,upi||null,b.stateCode||(gstin?gstin.slice(0,2):'17'));
       const user = db.prepare('INSERT INTO users(business_id,name,email,phone,password_hash,role) VALUES(?,?,?,?,?,?)')
         .run(biz.lastInsertRowid, b.name, String(b.email).trim().toLowerCase(), phone, hash(b.password), 'owner');
@@ -147,9 +152,9 @@ http.createServer(async (req, res) => {
       }
       db.exec('BEGIN');
       try{
-        const biz=db.prepare(`INSERT INTO businesses(name,address,phone,email,gstin,state_code,upi_id,
+        const biz=db.prepare(`INSERT INTO businesses(name,address,city,district,pin_code,landmark,phone,email,gstin,state_code,upi_id,
           allow_negative_stock,allow_credit_sale,invoice_prefix,invoice_next,invoice_style)
-          VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`).run(bizx.name||'My Shop',bizx.address||null,phone||null,email,
+          VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(bizx.name||'My Shop',bizx.address||null,bizx.city||null,bizx.district||null,bizx.pin_code||null,bizx.landmark||null,phone||null,email,
           bizx.gstin||null,bizx.state_code||'17',bizx.upi_id||null,bizx.allow_negative_stock?1:0,
           bizx.allow_credit_sale===0?0:1,bizx.invoice_prefix||'INV-',bizx.invoice_next||1,bizx.invoice_style||null);
         const user=db.prepare('INSERT INTO users(business_id,name,email,phone,password_hash,role) VALUES(?,?,?,?,?,?)')
@@ -273,15 +278,17 @@ http.createServer(async (req, res) => {
       if(!String(b.name||'').trim()) return send(res,400,{error:'Enter business name'});
       if(phone.length!==10) return send(res,400,{error:'Enter 10-digit phone / WhatsApp number'});
       if(!String(b.address||'').trim()) return send(res,400,{error:'Enter business address'});
+      if(!String(b.district||'').trim()) return send(res,400,{error:'Enter district'});
+      if(!/^[1-9][0-9]{5}$/.test(String(b.pin_code||'').trim())) return send(res,400,{error:'Enter 6-digit PIN code'});
       const gstin=String(b.gstin||'').trim().toUpperCase();
       if(gstin && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gstin))
         return send(res,400,{error:'GSTIN looks wrong. Check 15-digit GSTIN or leave blank.'});
       const upi=String(b.upi_id||'').trim();
       if(upi && !/^[A-Za-z0-9._-]{2,}@[A-Za-z]{2,}$/.test(upi))
         return send(res,400,{error:'UPI ID looks wrong. Example: name@okhdfcbank or leave blank.'});
-      db.prepare(`UPDATE businesses SET name=?,address=?,phone=?,email=?,gstin=?,state_code=?,upi_id=?,
+      db.prepare(`UPDATE businesses SET name=?,address=?,city=?,district=?,pin_code=?,landmark=?,phone=?,email=?,gstin=?,state_code=?,upi_id=?,
         allow_negative_stock=?,allow_credit_sale=?,invoice_prefix=?,invoice_style=? WHERE id=?`)
-        .run(String(b.name).trim(),String(b.address).trim(),phone,b.email||null,gstin||null,b.state_code||(gstin?gstin.slice(0,2):'17'),upi||null,
+        .run(String(b.name).trim(),String(b.address).trim(),String(b.city||'').trim()||null,String(b.district).trim(),String(b.pin_code).trim(),String(b.landmark||'').trim()||null,phone,b.email||null,gstin||null,b.state_code||(gstin?gstin.slice(0,2):'17'),upi||null,
              b.allow_negative_stock?1:0,b.allow_credit_sale?1:0,b.invoice_prefix||'INV-',b.invoice_style?JSON.stringify(b.invoice_style):null,u.biz);
       db.prepare('UPDATE users SET phone=? WHERE id=?').run(phone,u.id);
       return send(res, 200, db.prepare('SELECT * FROM businesses WHERE id=?').get(u.biz));
@@ -618,9 +625,9 @@ http.createServer(async (req, res) => {
       try {
         if (b.business) {
           const x=b.business;
-          db.prepare(`UPDATE businesses SET name=?,address=?,phone=?,email=?,gstin=?,state_code=?,upi_id=?,
+          db.prepare(`UPDATE businesses SET name=?,address=?,city=?,district=?,pin_code=?,landmark=?,phone=?,email=?,gstin=?,state_code=?,upi_id=?,
             allow_negative_stock=?,allow_credit_sale=?,invoice_prefix=?,invoice_next=?,invoice_style=? WHERE id=?`)
-            .run(x.name||'My Shop',x.address||null,x.phone||null,x.email||null,x.gstin||null,x.state_code||'17',x.upi_id||null,
+            .run(x.name||'My Shop',x.address||null,x.city||null,x.district||null,x.pin_code||null,x.landmark||null,x.phone||null,x.email||null,x.gstin||null,x.state_code||'17',x.upi_id||null,
                  x.allow_negative_stock?1:0,x.allow_credit_sale===0?0:1,x.invoice_prefix||'INV-',x.invoice_next||1,
                  x.invoice_style||null,u.biz);
         }
