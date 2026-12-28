@@ -43,13 +43,24 @@ pre{white-space:pre-wrap;font-family:inherit}
 <button class="btn ghost" onclick="login()">Login</button><p id="msg" class="red"></p></section>
 
 <section id="app" style="display:none">
-<div class="tabs"><button class="on">Transaction Details</button><button onclick="alert('Parties in BBK API — screen coming next')">Party Details</button></div>
+<div class="tabs"><button class="on">Transaction Details</button><button onclick="document.getElementById('partyCard').scrollIntoView()">Party Details</button></div>
 <div class="quick">
-<button onclick="document.getElementById('productCard').scrollIntoView()"><span>🧾</span>Add Txn</button>
-<button onclick="reports()"><span>💰</span>Payment-In</button>
+<button onclick="document.getElementById('billCard').scrollIntoView()"><span>🧾</span>Add Txn</button>
+<button onclick="document.getElementById('billCard').scrollIntoView()"><span>💰</span>Payment-In</button>
 <button onclick="document.getElementById('jobCard').scrollIntoView()"><span>🛠️</span>Services</button>
 <button onclick="reports()"><span>📊</span>Reports</button></div>
 <div class="grid" id="dash"></div>
+<div class="card" id="billCard"><h3>🧾 New Sale Bill</h3>
+<select id="billItem"></select><input id="billQty" type="number" value="1" placeholder="Qty">
+<input id="billPaid" type="number" placeholder="Paid ₹ (blank = full)">
+<button class="btn" onclick="makeBill()">Save Bill</button><div id="bills"></div></div>
+<div class="card" id="partyCard"><h3>👥 Parties</h3>
+<input id="partyName" placeholder="Customer / supplier name"><input id="partyPhone" placeholder="Phone / WhatsApp">
+<select id="partyKind"><option value="customer">Customer</option><option value="supplier">Supplier</option><option value="both">Both</option></select>
+<button class="btn btn2" onclick="addParty()">+ Add Party</button><div id="parties"></div></div>
+<div class="card" id="expenseCard"><h3>💸 Expense</h3>
+<input id="expCat" placeholder="Category (Rent, Petrol, Tea...)"><input id="expAmt" type="number" placeholder="Amount ₹">
+<button class="btn" onclick="addExpense()">Save Expense</button></div>
 <div class="card" id="productCard"><h3>📦 Items</h3>
 <input id="pname" placeholder="Item name"><input id="pprice" type="number" placeholder="Sale price ₹">
 <input id="pcost" type="number" placeholder="Purchase price ₹"><input id="pstock" type="number" placeholder="Stock qty">
@@ -62,7 +73,7 @@ pre{white-space:pre-wrap;font-family:inherit}
 <pre id="report"></pre></div>
 </section></main>
 <nav><button class="on"><span>🏠</span>Home</button><button onclick="document.getElementById('productCard').scrollIntoView()"><span>📦</span>Items</button>
-<button><span>🧾</span>Billing</button><button onclick="document.getElementById('jobCard').scrollIntoView()"><span>🛠️</span>Services</button>
+<button onclick="document.getElementById('billCard').scrollIntoView()"><span>🧾</span>Billing</button><button onclick="document.getElementById('jobCard').scrollIntoView()"><span>🛠️</span>Services</button>
 <button onclick="reports()"><span>☰</span>More</button></nav>
 <script>
 let token=localStorage.getItem('bbk-token')||'';
@@ -81,8 +92,23 @@ async function show(){$('auth').style.display='none';$('app').style.display='blo
    <div class="card"><small>Recent Bills</small><div style="margin-top:5px">${d.recent.length?d.recent.map(i=>i.number+' '+inr(i.total_paise)).join('<br>'):'No bills yet'}</div></div>`;
  const ps=await api('/products');
  $('products').innerHTML=ps.length?ps.map(p=>`<div class="row"><div><b>${p.name}</b><br><small>Sale ${inr(p.sale_price_paise)}</small></div><span class="badge ${p.stock<=p.min_stock?'warn':''}">Stock ${p.stock}</span></div>`).join(''):'<p><small>No items yet. Add your first item above.</small></p>';
+ $('billItem').innerHTML=ps.map(p=>`<option value='${JSON.stringify(p)}'>${p.name} — ${inr(p.sale_price_paise)} (stock ${p.stock})</option>`).join('');
+ const invs=await api('/invoices');
+ $('bills').innerHTML=invs.length?invs.slice(0,10).map(i=>`<div class="row"><div><b>${i.number}</b> ${i.doc_type}<br><small>${i.date} · ${i.status}</small></div><div>${inr(i.total_paise)}${i.status!=='paid'&&i.status!=='cancelled'?` <button class="pill" onclick="payBill(${i.id},${i.total_paise},${i.paid_paise})">Pay</button>`:''}</div></div>`).join(''):'<p><small>No bills yet.</small></p>';
+ const parties=await api('/parties');
+ $('parties').innerHTML=parties.length?parties.map(p=>`<div class="row"><div><b>${p.name}</b><br><small>${p.kind} ${p.phone||''}</small></div><span class="badge">${inr(p.receivable_paise-p.payable_paise)}</span></div>`).join(''):'<p><small>No parties yet.</small></p>';
  const js=await api('/job-cards');
  $('jobs').innerHTML=js.length?js.map(j=>`<div class="row"><div><b>${j.number}</b> ${j.reg_no}</div><span class="badge">${j.status}</span></div>`).join(''):'<p><small>No job cards yet.</small></p>';}
+async function makeBill(){const sel=$('billItem');if(!sel.value)return alert('Add an item first');
+ const p=JSON.parse(sel.value);const qty=+$('billQty').value||1;
+ const total=Math.round(qty*p.sale_price_paise*(1+(p.gst_rate||0)/100));
+ const paid=$('billPaid').value===''?total:+$('billPaid').value*100;
+ const inv=await api('/invoices','POST',{doc_type:'sale',paid_paise:paid,items:[{product_id:p.id,description:p.name,qty,rate_paise:p.sale_price_paise,gst_rate:p.gst_rate||0}]});
+ alert('Bill '+inv.number+' saved: '+inr(inv.total_paise));show()}
+async function payBill(id,total,paid){const amt=prompt('Payment amount ₹',((total-paid)/100));if(!amt)return;
+ await api('/invoices/'+id+'/pay','POST',{amount_paise:+amt*100,method:'Cash'});show()}
+async function addParty(){await api('/parties','POST',{name:$('partyName').value,phone:$('partyPhone').value,kind:$('partyKind').value});show()}
+async function addExpense(){await api('/expenses','POST',{category:$('expCat').value||'Other',amount_paise:+$('expAmt').value*100});show()}
 async function addProduct(){await api('/products','POST',{name:$('pname').value,sale_price_paise:+$('pprice').value*100,purchase_price_paise:+$('pcost').value*100,opening_stock:+$('pstock').value});show()}
 async function addJob(){const v=await api('/vehicles','POST',{reg_no:$('reg').value});
  await api('/job-cards','POST',{vehicle_id:v.id,complaint:$('complaint').value,labour_paise:+$('labour').value*100});show()}
