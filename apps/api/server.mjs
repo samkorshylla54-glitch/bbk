@@ -134,7 +134,7 @@ http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') return send(res, 204, {});
   try {
     if (req.url === '/' || req.url === '/index.html') {
-      res.writeHead(200,{'Content-Type':'text/html'});
+      res.writeHead(200,{'Content-Type':'text/html','Cache-Control':'no-store'});
       return res.end(fs.readFileSync(new URL('../web/index.html', import.meta.url),'utf8'));
     }
 
@@ -196,7 +196,7 @@ http.createServer(async (req, res) => {
     }
     if (req.url === '/sw.js') {
       res.writeHead(200,{'Content-Type':'application/javascript','Cache-Control':'no-cache'});
-      return res.end(`self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open('bbk-v2').then(c=>c.addAll(['/','/manifest.webmanifest','/icon-192.png','/icon-512.png'])))});self.addEventListener('activate',e=>e.waitUntil(clients.claim()));self.addEventListener('fetch',e=>{e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)))});`);
+      return res.end(`self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open('bbk-v3').then(c=>c.addAll(['/','/manifest.webmanifest','/icon-192.png','/icon-512.png'])))});self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!=='bbk-v3').map(k=>caches.delete(k)))).then(()=>clients.claim())));self.addEventListener('fetch',e=>{e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)))});`);
     }
     if (req.url === '/health') return send(res, 200, {ok:true, app:'BBK'});
     if (req.url === '/auth/register' && req.method === 'POST') {
