@@ -1702,12 +1702,20 @@ function settingToggle(key,label,help){const s=bbkSettings();
  return `<div class="row"><div class="grow"><b>${label}</b><br><small class="muted">${help||''}</small></div>
  <input type="checkbox" style="width:28px;height:28px" ${s[key]?'checked':''}
  onchange="saveBbkSetting('${key}',this.checked)"></div>`}
+const BBK_LANGS={
+ Hindi:{Home:'होम',Items:'सामान',Parties:'ग्राहक',More:'और',Sale:'बिक्री',Purchase:'खरीद',Expense:'खर्च',Reports:'रिपोर्ट',Dashboard:'डैशबोर्ड',Billing:'बिलिंग',Settings:'सेटिंग',Profile:'प्रोफ़ाइल',Save:'सेव करें',Cancel:'रद्द करें',Search:'खोजें'},
+ Spanish:{Home:'Inicio',Items:'Artículos',Parties:'Clientes',More:'Más',Sale:'Venta',Purchase:'Compra',Expense:'Gasto',Reports:'Informes',Dashboard:'Panel',Billing:'Facturación',Settings:'Ajustes',Profile:'Perfil',Save:'Guardar',Cancel:'Cancelar',Search:'Buscar'},
+ Kannada:{Home:'ಮನೆ',Items:'ವಸ್ತುಗಳು',Parties:'ಗ್ರಾಹಕರು',More:'ಇನ್ನಷ್ಟು',Sale:'ಮಾರಾಟ',Purchase:'ಖರೀದಿ',Expense:'ಖರ್ಚು',Reports:'ವರದಿಗಳು',Dashboard:'ಡ್ಯಾಶ್‌ಬೋರ್ಡ್',Billing:'ಬಿಲ್ಲಿಂಗ್',Settings:'ಸೆಟ್ಟಿಂಗ್‌ಗಳು',Profile:'ಪ್ರೊಫೈಲ್',Save:'ಉಳಿಸಿ',Cancel:'ರದ್ದುಮಾಡಿ',Search:'ಹುಡುಕಿ'}};
+function applyLanguage(){const lang=bbkSettings().language||'English';const dict=BBK_LANGS[lang];if(!dict)return;
+ document.querySelectorAll('button,a,span,div,h3,label').forEach(el=>{
+  if(el.children.length)return;const t=el.textContent.trim();
+  for(const [en,tr] of Object.entries(dict))if(t===en)el.textContent=tr;});}
 function settingSelect(key,label,options){const s=bbkSettings();
- return `<div class="field"><label>${label}</label><select onchange="saveBbkSetting('${key}',this.value)">
+ return `<div class="field"><label>${label}</label><select onchange="saveBbkSetting('${key}',this.value);if('${key}'==='language')setTimeout(applyLanguage,50)">
  ${options.map(o=>`<option ${String(s[key]||options[0])===o?'selected':''}>${o}</option>`).join('')}</select></div>`}
 function settingInput(key,label,placeholder){const s=bbkSettings();
  return `<div class="field"><label>${label}</label><input value="${esc(s[key]||'')}" placeholder="${placeholder||''}"
- onchange="saveBbkSetting('${key}',this.value)"></div>`}
+ onchange="saveBbkSetting('${key}',this.value);if('${key}'==='language')setTimeout(applyLanguage,50)"></div>`}
 function openSettings(){$('settingsModal').classList.remove('hidden');showSettingsHome()}
 function closeSettings(){$('settingsModal').classList.add('hidden')}
 function showSettingsHome(){$('settingsTitle').textContent='Settings';
@@ -1744,7 +1752,7 @@ function showSetting(kind){const titles={general:'General',transaction:'Transact
  let html='<button class="btn ghost" onclick="showSettingsHome()">‹ All Settings</button><div class="card">';
  if(kind==='general')html+=settingToggle('compact','Compact small UI','Small Vyapar-style screen')+
   settingToggle('dark','Dark mode','Easy on eyes at night')+
-  settingSelect('language','Language',['English','Hindi','Hinglish','Assamese','Bengali','Tamil','Telugu','Marathi','Gujarati','Punjabi'])+
+  settingSelect('language','Language',['English','Hindi','Hinglish','Spanish','Kannada','Assamese','Bengali','Tamil','Telugu','Marathi','Gujarati','Punjabi','Malayalam','Odia','French','Arabic','Portuguese'])+
   settingSelect('dateFormat','Date format',['DD-MM-YYYY','DD/MM/YYYY','MM-DD-YYYY','YYYY-MM-DD'])+
   settingSelect('financialYear','Financial year starts',['April','January'])+
   settingToggle('autoBackup','Auto backup','Phone auto-backup after changes')+
@@ -1882,12 +1890,12 @@ function showSetting(kind){const titles={general:'General',transaction:'Transact
   '<button class="btn ghost" onclick="syncAndShare()">Sync & Share BBK</button>';
  else if(kind==='theme')html+=settingToggle('dark','Dark mode','')+
   settingToggle('compact','Compact small UI','')+
-  settingSelect('language','Language',['English','Hindi','Hinglish']);
+  settingSelect('language','Language',['English','Hindi','Hinglish','Spanish','Kannada','Assamese','Bengali','Tamil','Telugu','Marathi','Gujarati','Punjabi','Malayalam','Odia','French','Arabic','Portuguese']);
 
  else if(kind==='hundred'){closeSettings();openHundred();return}
  else if(kind==='global')html+=
   settingSelect('country',['India','USA','UK','UAE','Australia','Canada','Singapore','Other'])+
-  settingSelect('language',['English','Hindi','Hinglish','Spanish','French','Arabic','Portuguese'])+
+  settingSelect('language','Language',['English','Hindi','Hinglish','Spanish','Kannada','Assamese','Bengali','Tamil','Telugu','Marathi','Gujarati','Punjabi','Malayalam','Odia','French','Arabic','Portuguese'])+
   settingSelect('dateFormat',['DD-MM-YYYY','MM-DD-YYYY','YYYY-MM-DD'])+
   settingSelect('timezone',['Asia/Kolkata','UTC','America/New_York','Europe/London','Asia/Dubai','Australia/Sydney'])+
   settingSelect('taxType',['GST','VAT','Sales Tax','No Tax'])+
