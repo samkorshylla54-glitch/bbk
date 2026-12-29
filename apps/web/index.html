@@ -541,7 +541,7 @@ body.darkbbk{background:#101827;color:#eef3ff}body.darkbbk .card{background:#1a2
 
 <script>
 let token=localStorage.getItem('bbk-token')||(document.cookie.match(/(?:^|; )bbk-token=([^;]*)/)?decodeURIComponent(document.cookie.match(/(?:^|; )bbk-token=([^;]*)/)[1]):'');
-function idbToken(mode,val){return new Promise(res=>{try{
+function idbToken(mode,val){return new Promise(res=>{setTimeout(()=>res(''),1500);try{
  const r=indexedDB.open('bbk-login',1);
  r.onupgradeneeded=()=>r.result.createObjectStore('kv');
  r.onsuccess=()=>{const db=r.result;const tx=db.transaction('kv',mode==='get'?'readonly':'readwrite');
