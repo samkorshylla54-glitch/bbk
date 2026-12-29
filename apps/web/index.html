@@ -1161,7 +1161,7 @@ async function viewPdfBill(id){try{if(navigator.vibrate)navigator.vibrate(35);
   '<button class="btn" style="flex:1" onclick="document.getElementById(\'pdfViewer\').remove()">‹ Back</button>'+
   `<button class="btn btn3" style="flex:1" onclick="sharePdfBill(${id})">WhatsApp PDF</button>`+
   `<button class="btn btn2" style="flex:1" onclick="sharePdfLink(${id})">🔗 PDF Link</button>`+
-  `<button class="btn ghost" onclick="pdfZoom(1)">＋</button><button class="btn ghost" onclick="pdfZoom(-1)">－</button></div>`+
+  `<button class="btn ghost" style="flex:0 0 52px" onclick="pdfZoom(1)">＋</button><button class="btn ghost" style="flex:0 0 52px" onclick="pdfZoom(-1)">－</button></div>`+
   `<div id="pdfPage" style="background:#fff;border-radius:4px;padding:22px;min-height:92vh;box-shadow:0 4px 20px #0002;font-family:Georgia,serif;color:#111">
    <b style="font-size:20px;letter-spacing:.5px">${esc((biz.name||'My Shop').toUpperCase())}</b>
    <div style="font-size:13px;line-height:1.5">${esc(bizAddress())}<br>${biz.phone?'Phone no.: '+esc(biz.phone)+'<br>':''}${biz.email?'Email: '+esc(biz.email)+'<br>':''}${biz.gstin?'GSTIN: '+esc(biz.gstin)+'<br>':''}State: ${esc(biz.state_code||'17')}-Meghalaya</div>
