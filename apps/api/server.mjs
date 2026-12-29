@@ -28,6 +28,8 @@ db.exec(fs.readFileSync(new URL('../../db/migrations/001_init.sql', import.meta.
     channel TEXT NOT NULL, destination TEXT, otp_hash TEXT NOT NULL,
     expires_at INTEGER NOT NULL, attempts INTEGER DEFAULT 0,
     created_at INTEGER NOT NULL, used_at INTEGER)`);
+  db.exec(`CREATE TABLE IF NOT EXISTS shared_pdfs(
+    id TEXT PRIMARY KEY,business_id INTEGER,filename TEXT,data TEXT,created_at INTEGER)`);
 }
 const SECRET = process.env.JWT_SECRET || 'dev-only-change-me';
 const hash = p => { const s = crypto.randomBytes(16).toString('hex');
@@ -143,6 +145,14 @@ http.createServer(async (req, res) => {
       return res.end(JSON.stringify([{relation:['delegate_permission/common.handle_all_urls'],
        target:{namespace:'android_app',package_name:'com.sam.bbk',
        sha256_cert_fingerprints:['DC:5F:82:0D:D8:9A:DD:B4:24:B8:8C:D6:0A:7C:A3:8C:C0:58:16:A9:A6:A5:09:EC:7E:0D:21:AD:84:E2:E5:17']}}]));
+    }
+    const pdfM=req.url.match(/^\/p\/([A-Za-z0-9_-]+)$/);
+    if (pdfM && req.method==='GET') {
+      const row=db.prepare('SELECT filename,data FROM shared_pdfs WHERE id=?').get(pdfM[1]);
+      if(!row){res.writeHead(404,{'Content-Type':'text/html'});return res.end('<h2>PDF link expired</h2><p>Ask the shop to send the invoice again.</p>')}
+      const buf=Buffer.from(row.data,'base64');
+      res.writeHead(200,{'Content-Type':'application/pdf','Content-Disposition':'inline; filename="'+row.filename+'"','Content-Length':buf.length});
+      return res.end(buf);
     }
     if (req.url === '/privacy') {
       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
@@ -848,6 +858,14 @@ http.createServer(async (req, res) => {
         salesPaise:one("SELECT COALESCE(SUM(total_paise),0) FROM invoices WHERE business_id=? AND doc_type='sale' AND status!='cancelled'",u.biz),
         purchasesPaise:one("SELECT COALESCE(SUM(total_paise),0) FROM invoices WHERE business_id=? AND doc_type='purchase' AND status!='cancelled'",u.biz),
         expensesPaise:one("SELECT COALESCE(SUM(amount_paise),0) FROM expenses WHERE business_id=?",u.biz)});
+    }
+    if (req.url === '/share-pdf' && req.method === 'POST') {
+      const b=await body(req);
+      if(!b.data||String(b.data).length>8000000)return send(res,400,{error:'PDF too large'});
+      const id=crypto.randomBytes(9).toString('base64url');
+      db.prepare('INSERT INTO shared_pdfs(id,business_id,filename,data,created_at) VALUES(?,?,?,?,?)')
+        .run(id,u.biz,String(b.filename||'invoice.pdf').replace(/[^A-Za-z0-9._-]/g,'_'),String(b.data),Date.now());
+      return send(res,200,{ok:true,url:'/p/'+id});
     }
     if (req.url === '/backup' && req.method === 'GET') {
       const tables=['parties','products','invoices','payments','expenses','stock_movements'];

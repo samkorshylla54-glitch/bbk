@@ -1159,7 +1159,8 @@ async function viewPdfBill(id){try{if(navigator.vibrate)navigator.vibrate(35);
  m.style.cssText='position:fixed;inset:0;background:#e9f1fd;z-index:9999;overflow:auto;padding:10px';
  m.innerHTML='<div style="display:flex;gap:8px;margin-bottom:10px">'+
   '<button class="btn" style="flex:1" onclick="document.getElementById(\'pdfViewer\').remove()">‹ Back</button>'+
-  `<button class="btn btn3" style="flex:1" onclick="sharePdfBill(${id})">WhatsApp PDF</button></div>`+
+  `<button class="btn btn3" style="flex:1" onclick="sharePdfBill(${id})">WhatsApp PDF</button>`+
+  `<button class="btn btn2" style="flex:1" onclick="sharePdfLink(${id})">🔗 PDF Link</button></div>`+
   `<div style="background:#fff;border-radius:10px;padding:18px;box-shadow:0 4px 20px #0002">
    <div style="background:#111;color:#f5c542;padding:12px;border-radius:8px"><b style="font-size:22px">${esc(st.logo||'BBK')} ${esc(biz.name||'My Shop')}</b>
    <div style="color:#fff;font-size:12px">${esc(bizAddress())} ${biz.phone?'· '+esc(biz.phone):''} ${biz.gstin?'· GSTIN '+esc(biz.gstin):''}</div></div>
@@ -1185,6 +1186,16 @@ async function viewPdfBill(id){try{if(navigator.vibrate)navigator.vibrate(35);
 async function downloadPdfBill(id){try{const{file}=await invoicePdfFile(id);
  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();
  setTimeout(()=>URL.revokeObjectURL(a.href),1500)}catch(e){alert(e.message)}}
+async function sharePdfLink(id){try{if(navigator.vibrate)navigator.vibrate(35);
+ const{inv,file}=await invoicePdfFile(id);
+ const buf=new Uint8Array(await file.arrayBuffer());let bin='';
+ for(let i=0;i<buf.length;i+=8192)bin+=String.fromCharCode(...buf.subarray(i,i+8192));
+ const d=await api('/share-pdf','POST',{filename:file.name,data:btoa(bin)});
+ const link=location.origin+d.url;
+ const text='Invoice '+inv.number+' PDF: '+link;
+ if(navigator.share){await navigator.share({title:file.name,text,url:link});return}
+ window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');
+ }catch(e){if(e.name!=='AbortError')alert(e.message)}}
 async function sharePdfBill(id){try{const{inv,party,file}=await invoicePdfFile(id);
  const text=`${biz.name} invoice ${inv.number} - Total ${inr(inv.total_paise)}`;
  if(window.BBKNative&&BBKNative.sharePdf){
