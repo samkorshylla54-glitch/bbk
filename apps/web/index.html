@@ -1145,18 +1145,36 @@ function invoiceFileName(inv){const type=inv.doc_type==='sale'?'Sale':inv.doc_ty
 async function invoicePdfFile(id){const inv=await api('/invoices/'+id);
  const party=parties.find(p=>p.id===inv.party_id);
  return{inv,party,file:new File([makeInvoicePdf(inv,party)],invoiceFileName(inv),{type:'application/pdf'})}}
-async function viewPdfBill(id){try{if(navigator.vibrate)navigator.vibrate(35);const{file}=await invoicePdfFile(id);
- const url=URL.createObjectURL(file);
- let m=document.getElementById('pdfViewer');
- if(!m){m=document.createElement('div');m.id='pdfViewer';
-  m.style.cssText='position:fixed;inset:0;background:#111;z-index:9999;display:flex;flex-direction:column';
-  m.innerHTML='<div style="display:flex;gap:8px;padding:10px;background:#1450b4">'+
-   '<button class="btn" style="flex:1" onclick="document.getElementById(\'pdfViewer\').remove()">‹ Back</button>'+
-   '<button class="btn btn3" style="flex:1" id="pdfShareBtn">WhatsApp PDF</button></div>'+
-   '<iframe id="pdfFrame" style="flex:1;width:100%;border:0;background:#fff"></iframe>';
-  document.body.appendChild(m)}
- m.querySelector('#pdfFrame').src=url;
- m.querySelector('#pdfShareBtn').onclick=()=>sharePdfBill(id);
+async function viewPdfBill(id){try{if(navigator.vibrate)navigator.vibrate(35);
+ const{inv,party}=await invoicePdfFile(id);const st=invoiceStyle();
+ const rows=(inv.items||[]).map((it,n)=>`<tr><td>${n+1}</td><td><b>${esc(it.description||'')}</b></td><td>${esc(it.hsn||'-')}</td><td>${it.qty}</td><td>${inr(it.rate_paise)}</td><td>${inr(it.amount_paise)}</td></tr>`).join('');
+ let m=document.getElementById('pdfViewer');if(m)m.remove();
+ m=document.createElement('div');m.id='pdfViewer';
+ m.style.cssText='position:fixed;inset:0;background:#e9f1fd;z-index:9999;overflow:auto;padding:10px';
+ m.innerHTML='<div style="display:flex;gap:8px;margin-bottom:10px">'+
+  '<button class="btn" style="flex:1" onclick="document.getElementById(\'pdfViewer\').remove()">‹ Back</button>'+
+  `<button class="btn btn3" style="flex:1" onclick="sharePdfBill(${id})">WhatsApp PDF</button></div>`+
+  `<div style="background:#fff;border-radius:10px;padding:18px;box-shadow:0 4px 20px #0002">
+   <div style="background:#111;color:#f5c542;padding:12px;border-radius:8px"><b style="font-size:22px">${esc(st.logo||'BBK')} ${esc(biz.name||'My Shop')}</b>
+   <div style="color:#fff;font-size:12px">${esc(bizAddress())} ${biz.phone?'· '+esc(biz.phone):''} ${biz.gstin?'· GSTIN '+esc(biz.gstin):''}</div></div>
+   <div style="display:flex;justify-content:space-between;margin:14px 0"><b style="color:${st.accent||'#c40f24'};font-size:20px">${esc(st.title||'TAX INVOICE')}</b><b>${esc(inv.number)}</b></div>
+   <div style="display:flex;justify-content:space-between"><div><span class="muted">Bill To</span><br><b>${esc(party?.name||'Walk-in Customer')}</b><br>${esc(party?.phone||'')}<br>${esc(party?.address||'')}</div>
+   <div style="text-align:right"><span class="muted">Invoice Details</span><br>Date: ${esc(inv.date||'')}</div></div>
+   <table style="width:100%;border-collapse:collapse;margin:14px 0;font-size:13px">
+   <tr style="background:${st.accent||'#c40f24'};color:#fff"><th>#</th><th>Item</th><th>HSN</th><th>Qty</th><th>Rate</th><th>Amount</th></tr>${rows}</table>
+   <div style="text-align:right">Subtotal ${inr(inv.subtotal_paise)}<br>
+   ${inv.discount_paise?'Discount -'+inr(inv.discount_paise)+'<br>':''}
+   ${inv.cgst_paise?'CGST '+inr(inv.cgst_paise)+'<br>SGST '+inr(inv.sgst_paise)+'<br>':''}
+   ${inv.igst_paise?'IGST '+inr(inv.igst_paise)+'<br>':''}
+   <div style="background:${st.accent||'#c40f24'};color:#fff;padding:10px;border-radius:6px;font-size:18px"><b>TOTAL ${inr(inv.total_paise)}</b></div>
+   Paid ${inr(inv.paid_paise)}<br><b style="color:#c40f24">Balance ${inr(inv.total_paise-inv.paid_paise)}</b></div>
+   <p><b>Amount in words:</b> ${amountWords(inv.total_paise/100)}</p>
+   ${biz.upi_id?'<p>UPI ID: <b>'+esc(biz.upi_id)+'</b></p>':''}
+   <div style="text-align:right;margin-top:30px">For ${esc(biz.name||'')}<br>
+   ${signatureImage?'<img src="'+signatureImage+'" style="max-width:180px;max-height:70px">':'<br><br>'}
+   <br><b>${esc(st.signature||'Authorized Signatory')}</b></div>
+   <p class="muted" style="text-align:center">${esc(st.footer||'Thank you for your business')}</p></div>`;
+ document.body.appendChild(m);
  }catch(e){alert(e.message)}}
 async function downloadPdfBill(id){try{const{file}=await invoicePdfFile(id);
  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();
