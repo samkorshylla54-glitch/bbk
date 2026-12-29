@@ -1309,6 +1309,12 @@ async function askBBKAI(question){const q=(question||$('aiQuestion').value||'').
    `<br><br>Today sale ${inr(dash.todaySalesPaise)} · Month sale ${inr(dash.monthSalesPaise)} · Month expenses ${inr(dash.monthExpensesPaise)}`;
   }
   out.innerHTML=html;
+  try{const q=await api('/ai/chat','POST',{question,context:
+   'Today sale '+inr(dash.todaySalesPaise)+', month sale '+inr(dash.monthSalesPaise)+
+   ', month expenses '+inr(dash.monthExpensesPaise)+', items '+products.length+
+   ', low stock '+low.length+', udhar customers '+dues.length});
+   if(q.answer)out.innerHTML=html+'<br><br><b>✨ Qwen AI:</b><br>'+esc(q.answer).replace(/\n/g,'<br>');
+  }catch(e){}
  }catch(e){out.textContent=e.message}}
 function initSignaturePad(){const c=$('signaturePad');if(!c||c.dataset.ready)return;c.dataset.ready='1';
  const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
