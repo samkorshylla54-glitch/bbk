@@ -154,6 +154,15 @@ http.createServer(async (req, res) => {
       res.writeHead(200,{'Content-Type':'application/pdf','Content-Disposition':'inline; filename="'+row.filename+'"','Content-Length':buf.length});
       return res.end(buf);
     }
+    if (req.url === '/terms') {
+      res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
+      return res.end(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
+      <title>BBK Terms</title><body style="font-family:system-ui;padding:20px;line-height:1.5">
+      <h1>BBK Terms of Use</h1><p>BBK helps shops make bills, track stock, udhar, expenses and GST reports.</p>
+      <p>You are responsible for checking bills, GST and tax filing with your CA. BBK reports are preparation help, not government filing.</p>
+      <p>Keep your password, owner code and backup private. Do not share your account with unknown people.</p>
+      <p>Free plan may have limits. Paid plans, if launched, will be shown clearly before payment.</p></body>`);
+    }
     if (req.url === '/privacy') {
       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
       return res.end(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -250,23 +259,6 @@ http.createServer(async (req, res) => {
     
     
     
-    if (req.url === '/auth/auto-owner' && req.method === 'POST') {
-      const email='owner@bbk.app';
-      let existing=db.prepare('SELECT * FROM users WHERE email=?').get(email);
-      if(!existing){
-        db.exec('BEGIN');
-        try{
-          const biz=db.prepare("INSERT INTO businesses(name,email,state_code) VALUES('My Shop',?,'17')").run(email);
-          const user=db.prepare('INSERT INTO users(business_id,name,email,password_hash,role) VALUES(?,?,?,?,?)')
-           .run(biz.lastInsertRowid,'Owner',email,hash('bbk-auto-owner'),'owner');
-          for(const a of [['Cash','cash'],['Bank','bank'],['Sales','income'],['Purchases','expense'],['Expenses','expense']])
-           db.prepare('INSERT INTO accounts(business_id,name,kind) VALUES(?,?,?)').run(biz.lastInsertRowid,a[0],a[1]);
-          db.exec('COMMIT');
-          existing=db.prepare('SELECT * FROM users WHERE id=?').get(user.lastInsertRowid);
-        }catch(e){db.exec('ROLLBACK');return send(res,500,{error:e.message})}
-      }
-      return send(res,200,{token:token(existing),role:existing.role});
-    }
     if (req.url === '/auth/login-or-create' && req.method === 'POST') {
       const b=await body(req);const email=String(b.identifier||'').trim().toLowerCase();
       if(!email.includes('@')||!b.password||b.password.length<6)
