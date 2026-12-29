@@ -639,7 +639,6 @@ async function login(){const id=$('email').value.trim()||$('regPhone').value.tri
   $('msg').style.color='#c40f24';$('msg').textContent=e.message}
  finally{btn.disabled=false;btn.textContent='🔐 Login'}}
 
-async 
 async function importLoginBackup(input){const file=input.files?.[0];if(!file)return;
  const identifier=$('email').value.trim(),password=$('password').value;
  if(!identifier||!password)return alert('First type same email/mobile and password above, then import backup.');
