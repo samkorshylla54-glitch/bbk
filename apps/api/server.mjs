@@ -1040,7 +1040,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.url === '/ai/status')
       return send(res,200,{configured:!!(process.env.QWEN_API_KEY||process.env.DASHSCOPE_API_KEY),
-        model:process.env.QWEN_MODEL||'qwen-plus',
+        model:process.env.QWEN_MODEL||'qwen-turbo',
         note:'Qwen AI optional. BBK works fully if AI is down. Key stays on backend only.'});
     if (req.url === '/ai/chat' && req.method === 'POST') {
       const key=process.env.QWEN_API_KEY||process.env.DASHSCOPE_API_KEY;
@@ -1048,7 +1048,7 @@ const server = http.createServer(async (req, res) => {
       const b=await body(req);
       const r=await fetch('https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions',{
         method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},
-        body:JSON.stringify({model:process.env.QWEN_MODEL||'qwen-plus',messages:[
+        body:JSON.stringify({model:process.env.QWEN_MODEL||'qwen-turbo',messages:[
           {role:'system',content:'You are BBK AI for a small shop in India. Answer in simple short English. Use only shop numbers given. Never invent prices.'},
           {role:'user',content:String(b.question||'What does my shop need?')+'\nShop summary: '+String(b.context||'').slice(0,3000)}]})});
       const d=await r.json().catch(()=>({}));
