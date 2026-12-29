@@ -1677,12 +1677,35 @@ function showSetting(kind){const titles={general:'General',transaction:'Transact
  let html='<button class="btn ghost" onclick="showSettingsHome()">‹ All Settings</button><div class="card">';
  if(kind==='general')html+=settingToggle('compact','Compact small UI','Small Vyapar-style screen')+
   settingToggle('dark','Dark mode','Easy on eyes at night')+
-  settingSelect('language','Language',['English','Hindi','Hinglish'])+
+  settingSelect('language','Language',['English','Hindi','Hinglish','Assamese','Bengali','Tamil','Telugu','Marathi','Gujarati','Punjabi'])+
+  settingSelect('dateFormat','Date format',['DD-MM-YYYY','DD/MM/YYYY','MM-DD-YYYY','YYYY-MM-DD'])+
+  settingSelect('financialYear','Financial year starts',['April','January'])+
+  settingToggle('autoBackup','Auto backup','Phone auto-backup after changes')+
+  settingToggle('appLock','App lock with Owner Code','Extra safety')+
+  settingToggle('notifications','Notifications','Low stock and udhar alerts')+
+  settingToggle('sound','Sound on save','Beep after bill save')+
+  settingToggle('vibration','Vibration on save','Phone vibrate')+
   '<button class="btn btn2" onclick="closeSettings();openProfile()">Business Profile</button>';
  else if(kind==='transaction')html+=
   settingToggle('defaultGst','GST bill by default','New sale GST on')+
   settingSelect('defaultPayment','Default payment',['Cash','UPI','Bank','Card','Udhar'])+
   settingInput('invoicePrefix','Bill prefix','INV-')+
+  settingInput('purchasePrefix','Purchase prefix','PUR-')+
+  settingInput('estimatePrefix','Estimate prefix','EST-')+
+  settingToggle('roundOff','Round off total','Nearest rupee')+
+  settingToggle('discountOnBill','Discount on bill','Overall discount')+
+  settingToggle('discountOnItem','Discount on item','Item-wise discount')+
+  settingToggle('additionalCharges','Additional charges','Delivery, packing, labour')+
+  settingToggle('transportDetails','Transportation details','Transport name, vehicle number')+
+  settingToggle('dueDate','Due date on credit bill','Payment due date')+
+  settingToggle('creditLimit','Credit limit for party','Stop extra udhar')+
+  settingToggle('negativeStock','Allow negative stock','Bill without stock')+
+  settingToggle('saleReturn','Sale return','Return items from bill')+
+  settingToggle('purchaseReturn','Purchase return','Return to supplier')+
+  settingToggle('deliveryChallan','Delivery challan','Goods delivery document')+
+  settingToggle('saleOrder','Sale order','Order before bill')+
+  settingToggle('purchaseOrder','Purchase order','Order to supplier')+
+  settingSelect('paymentTypes','Payment types',['Cash, UPI, Bank, Card, Udhar','Cash, UPI only','All + Cheque'])+
   '<p class="muted">Half Paid, Full Paid and Full Udhar buttons are in Billing.</p>'+
   '<button class="btn" onclick="closeSettings();startBill(\'sale\')">New Sale Bill</button>';
  else if(kind==='invoice')html+=
@@ -1725,21 +1748,51 @@ function showSetting(kind){const titles={general:'General',transaction:'Transact
   '<button class="btn btn3" onclick="alert(\'Invoice Print settings saved ✅\')">Apply Changes</button>';
  else if(kind==='gst')html+=settingToggle('defaultGst','GST bill by default','CGST + SGST inside state, IGST outside')+
   settingInput('gstin','GSTIN','15-digit GSTIN')+
+  settingToggle('composition','Composition scheme','Composition dealer')+
+  settingToggle('reverseCharge','Reverse charge','RCM bills')+
+  settingToggle('eInvoice','E-Invoice','IRN / QR code')+
+  settingToggle('eWayBill','E-Way Bill','Transport e-way bill')+
+  settingToggle('hsnRequired','HSN code required','HSN on every item')+
+  settingSelect('defaultTaxRate','Default GST rate',['0%','5%','12%','18%','28%'])+
+  settingToggle('taxInclusive','Price includes tax','MRP inclusive GST')+
+  settingToggle('itc','Input tax credit (ITC)','Purchase GST credit')+
   '<button class="btn btn2" onclick="closeSettings();go(\'more\');reports()">GST Report</button>';
  else if(kind==='message')html+=
   settingInput('billMessage','WhatsApp bill message','Thank you for your business')+
   settingToggle('sendPdf','Send PDF on WhatsApp','Real PDF invoice file')+
+  settingToggle('sendSms','Send SMS also','SMS bill message')+
+  settingToggle('sendEmail','Send Email also','Email invoice PDF')+
+  settingToggle('paymentLink','UPI payment link in message','Pay online link')+
+  settingInput('messageSignature','Message signature','Thank you, visit again')+
   '<p class="muted">Use WA PDF button on any bill.</p>';
  else if(kind==='reminders')html+=
   settingToggle('reminderOn','Credit reminder ON','Prepare daily udhar reminders')+
   settingSelect('reminderDays','Remind every',['1 day','3 days','7 days','15 days','30 days'])+
+  settingToggle('dueReminder','Payment due reminder','Before due date')+
+  settingToggle('lowStockReminder','Low stock reminder','Stock finishing alert')+
+  settingToggle('birthdayReminder','Customer birthday reminder','Wish customers')+
+  settingInput('reminderTime','Reminder time','10:00 AM')+
   '<button class="btn" onclick="closeSettings();go(\'parties\')">Open Credit Reminders</button>';
  else if(kind==='party')html+=
   settingToggle('partyPhoneRequired','Customer phone important','For WhatsApp udhar reminder')+
+  settingToggle('partyGstin','Party GSTIN','B2B customers')+
+  settingToggle('partyOpening','Opening balance','Old udhar balance')+
+  settingToggle('partyCreditLimit','Credit limit','Maximum udhar per party')+
+  settingToggle('partyGroups','Party groups','Wholesale, Retail, VIP')+
+  settingToggle('partyLedgerPdf','Party ledger PDF','Send full khata PDF')+
   '<button class="btn" onclick="closeSettings();go(\'parties\')">Customers & Suppliers</button>';
  else if(kind==='item')html+=
   settingInput('lowStock','Low stock alert below','5')+
   settingToggle('barcode','Barcode scanning','Phone camera scan')+
+  settingToggle('batchExpiry','Batch and expiry date','Medicine, food items')+
+  settingToggle('serialNumber','Serial number / IMEI','Electronics items')+
+  settingToggle('godown','Godown / warehouse','Multi-location stock')+
+  settingToggle('itemImage','Item image','Photo on item')+
+  settingToggle('mrp','MRP price','Maximum retail price')+
+  settingToggle('wholesalePrice','Wholesale price','Bulk rate')+
+  settingToggle('itemCategories','Item categories','Group items')+
+  settingToggle('unitConversion','Unit conversion','Box to pcs, kg to gram')+
+  settingToggle('barcodePrint','Barcode label printing','Print price labels')+
   '<button class="btn" onclick="closeSettings();go(\'items\')">Items & Stock</button>';
  else if(kind==='currency')html+=
   settingSelect('currency','Currency',['INR ₹','USD $','EUR €','GBP £','AED د.إ'])+
