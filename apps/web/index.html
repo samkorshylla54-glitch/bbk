@@ -1156,12 +1156,13 @@ async function viewPdfBill(id){try{if(navigator.vibrate)navigator.vibrate(35);
  const rows=(inv.items||[]).map((it,n)=>`<tr><td>${n+1}</td><td><b>${esc(it.description||'')}</b></td><td>${esc(it.hsn||'-')}</td><td>${it.qty}</td><td style="text-align:right">${inr(it.rate_paise)}</td><td style="text-align:right">${inr(it.amount_paise)}</td></tr>`).join('');
  let m=document.getElementById('pdfViewer');if(m)m.remove();
  m=document.createElement('div');m.id='pdfViewer';
- m.style.cssText='position:fixed;inset:0;background:#e9f1fd;z-index:9999;overflow:auto;padding:10px';
+ m.style.cssText='position:fixed;inset:0;background:#dfe3ea;z-index:9999;overflow:auto;padding:10px;touch-action:pinch-zoom';
  m.innerHTML='<div style="display:flex;gap:8px;margin-bottom:10px">'+
   '<button class="btn" style="flex:1" onclick="document.getElementById(\'pdfViewer\').remove()">‹ Back</button>'+
   `<button class="btn btn3" style="flex:1" onclick="sharePdfBill(${id})">WhatsApp PDF</button>`+
-  `<button class="btn btn2" style="flex:1" onclick="sharePdfLink(${id})">🔗 PDF Link</button></div>`+
-  `<div style="background:#fff;border-radius:4px;padding:22px;box-shadow:0 4px 20px #0002;font-family:Georgia,serif;color:#111">
+  `<button class="btn btn2" style="flex:1" onclick="sharePdfLink(${id})">🔗 PDF Link</button>`+
+  `<button class="btn ghost" onclick="pdfZoom(1)">＋</button><button class="btn ghost" onclick="pdfZoom(-1)">－</button></div>`+
+  `<div id="pdfPage" style="background:#fff;border-radius:4px;padding:22px;min-height:92vh;box-shadow:0 4px 20px #0002;font-family:Georgia,serif;color:#111">
    <b style="font-size:20px;letter-spacing:.5px">${esc((biz.name||'My Shop').toUpperCase())}</b>
    <div style="font-size:13px;line-height:1.5">${esc(bizAddress())}<br>${biz.phone?'Phone no.: '+esc(biz.phone)+'<br>':''}${biz.email?'Email: '+esc(biz.email)+'<br>':''}${biz.gstin?'GSTIN: '+esc(biz.gstin)+'<br>':''}State: ${esc(biz.state_code||'17')}-Meghalaya</div>
    <div style="border-top:2px solid #c40f24;margin-top:10px"></div>
@@ -1187,6 +1188,8 @@ async function viewPdfBill(id){try{if(navigator.vibrate)navigator.vibrate(35);
 async function downloadPdfBill(id){try{const{file}=await invoicePdfFile(id);
  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();
  setTimeout(()=>URL.revokeObjectURL(a.href),1500)}catch(e){alert(e.message)}}
+let pdfScale=1;function pdfZoom(d){pdfScale=Math.min(2.5,Math.max(.6,pdfScale+d*.2));
+ const p=document.getElementById('pdfPage');if(p){p.style.transform='scale('+pdfScale+')';p.style.transformOrigin='top center'}}
 async function sharePdfLink(id){try{if(navigator.vibrate)navigator.vibrate(35);
  const{inv,file}=await invoicePdfFile(id);
  const buf=new Uint8Array(await file.arrayBuffer());let bin='';
