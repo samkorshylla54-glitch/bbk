@@ -317,7 +317,7 @@ body.darkbbk{background:#101827;color:#eef3ff}body.darkbbk .card{background:#1a2
 <button class="menurow" onclick="toggleSubmenu('utilitiesSub')"><span class="mi">🧰</span><span class="grow">Utilities</span><span class="chev">⌄</span></button>
 <div id="utilitiesSub" class="submenu hidden">
 <button onclick="go('billing');scanBarcode('billing')">📷 Barcode Scanner</button>
-<button onclick="openProfile();profileTab('business');setTimeout(()=>document.getElementById('invoiceStyleCard').scrollIntoView({behavior:'smooth'}),150)">🎨 Invoice Style & Signature</button>
+<button onclick="openProfile();profileTab('business');setTimeout(()=>document.getElementById('invoiceStyleCard').scrollIntoView({behavior:'smooth'}),150)">🎨 Invoice Style</button>
 <button onclick="openBusinessCard()">💳 Business Card Design & Print</button>
 <button onclick="openHundred()">🚀 BBK 100 New Functions</button>
 <button onclick="go('parties')">📩 Credit Customer Reminder</button>
@@ -387,7 +387,7 @@ body.darkbbk{background:#101827;color:#eef3ff}body.darkbbk .card{background:#1a2
 <label class="muted"><input id="invShowHsn" type="checkbox" checked style="width:auto" onchange="previewInvoiceStyle()"> HSN column</label>
 <label class="muted"><input id="invShowWords" type="checkbox" checked style="width:auto" onchange="previewInvoiceStyle()"> Amount in words</label>
 </div>
-<h4>✍️ Signature</h4>
+<div class="hidden"><h4>✍️ Signature</h4>
 <canvas id="signaturePad" width="640" height="220"></canvas>
 <div class="three"><button class="btn btn2" onclick="useDrawnSignature()">Use Drawn</button>
 <button class="btn ghost" onclick="clearSignaturePad()">Clear Pad</button>
@@ -396,7 +396,7 @@ body.darkbbk{background:#101827;color:#eef3ff}body.darkbbk .card{background:#1a2
 <input type="file" accept="image/*" onchange="uploadSignature(this)">
 <img id="signaturePreview" class="hidden" style="max-width:220px;max-height:90px;display:block;margin:8px 0" alt="Saved signature">
 <button class="btn btn3" id="saveSignatureBtn" onclick="saveSignature()">💾 Save Signature</button>
-<p id="signatureStatus" class="muted"></p>
+<p id="signatureStatus" class="muted"></p></div>
 <div id="invoicePreview" class="stylepreview"></div>
 <button class="btn" onclick="saveInvoiceStyle()">Save Invoice Style</button>
 <button class="btn ghost" onclick="previewLatestPdf()">Preview Latest Bill PDF</button></div>
