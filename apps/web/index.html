@@ -578,7 +578,7 @@ async function api(path,method='GET',body){
 let installPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;showInstallBox()});
 function showInstallBox(){const standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone;
- $('installBox')?.classList.toggle('hidden',!!standalone)}
+ $('installBox')?.classList.add('hidden')}
 async function installBBK(){if(installPrompt){installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;showInstallBox();return}
  alert('On iPhone: tap Safari Share button → Add to Home Screen → Add. BBK will open like an app, full screen, no double-tap zoom.')}
 let bbkTouchY=0;
