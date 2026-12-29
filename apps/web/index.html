@@ -1146,7 +1146,7 @@ async function invoicePdfFile(id){const inv=await api('/invoices/'+id);
  const party=parties.find(p=>p.id===inv.party_id);
  return{inv,party,file:new File([makeInvoicePdf(inv,party)],invoiceFileName(inv),{type:'application/pdf'})}}
 async function viewPdfBill(id){try{if(navigator.vibrate)navigator.vibrate(35);
- const{inv,party}=await invoicePdfFile(id);const st=invoiceStyle();
+ const{inv,party}=await invoicePdfFile(id);const st=parseInvoiceStyle();
  const rows=(inv.items||[]).map((it,n)=>`<tr><td>${n+1}</td><td><b>${esc(it.description||'')}</b></td><td>${esc(it.hsn||'-')}</td><td>${it.qty}</td><td>${inr(it.rate_paise)}</td><td>${inr(it.amount_paise)}</td></tr>`).join('');
  let m=document.getElementById('pdfViewer');if(m)m.remove();
  m=document.createElement('div');m.id='pdfViewer';
