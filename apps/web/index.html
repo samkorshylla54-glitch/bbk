@@ -1153,7 +1153,7 @@ async function invoicePdfFile(id){const inv=await api('/invoices/'+id);
  return{inv,party,file:new File([makeInvoicePdf(inv,party)],invoiceFileName(inv),{type:'application/pdf'})}}
 async function viewPdfBill(id){try{if(navigator.vibrate)navigator.vibrate(35);
  const{inv,party}=await invoicePdfFile(id);const st=parseInvoiceStyle();
- const rows=(inv.items||[]).map((it,n)=>`<tr><td>${n+1}</td><td><b>${esc(it.description||'')}</b></td><td>${esc(it.hsn||'-')}</td><td>${it.qty}</td><td>${inr(it.rate_paise)}</td><td>${inr(it.amount_paise)}</td></tr>`).join('');
+ const rows=(inv.items||[]).map((it,n)=>`<tr><td>${n+1}</td><td><b>${esc(it.description||'')}</b></td><td>${esc(it.hsn||'-')}</td><td>${it.qty}</td><td style="text-align:right">${inr(it.rate_paise)}</td><td style="text-align:right">${inr(it.amount_paise)}</td></tr>`).join('');
  let m=document.getElementById('pdfViewer');if(m)m.remove();
  m=document.createElement('div');m.id='pdfViewer';
  m.style.cssText='position:fixed;inset:0;background:#e9f1fd;z-index:9999;overflow:auto;padding:10px';
@@ -1175,7 +1175,7 @@ async function viewPdfBill(id){try{if(navigator.vibrate)navigator.vibrate(35);
    ${inv.cgst_paise?'CGST '+inr(inv.cgst_paise)+'<br>SGST '+inr(inv.sgst_paise)+'<br>':''}
    ${inv.igst_paise?'IGST '+inr(inv.igst_paise)+'<br>':''}
    <div style="background:#c40f24;color:#fff;padding:8px;font-size:16px"><b>TOTAL ${inr(inv.total_paise)}</b></div>
-   Paid ${inr(inv.paid_paise)}<br><b style="color:#c40f24">Balance ${inr(inv.total_paise-inv.paid_paise)}</b></div>
+   Received ${inr(inv.paid_paise)}<br><b style="color:#c40f24">Balance ${inr(inv.total_paise-inv.paid_paise)}</b><br>Payment Mode ${esc(inv.payment_method||'Cash')}</div>
    <p><b>Invoice Amount In Words</b><br> ${amountWords(inv.total_paise/100)}</p>
    ${biz.upi_id?'<p>UPI ID: <b>'+esc(biz.upi_id)+'</b></p>':''}
    <div style="text-align:right;margin-top:30px">For ${esc(biz.name||'')}<br>
