@@ -1967,8 +1967,11 @@ async function restoreSessionOnce(){try{const backup=JSON.parse(localStorage.get
 async function openSavedLogin(tries=0){
  try{await show()}
  catch(e){
-  if(e.status===401&&await restoreSessionOnce())return;
-  if(tries<4){$('opening').classList.remove('hidden');$('auth').classList.add('hidden');
+  if(e.status===401){
+   if(await restoreSessionOnce())return;
+   try{const d=await api('/auth/auto-owner','POST',{});saveToken(d.token);await show();return}catch(e2){}
+  }
+  if(tries<2){$('opening').classList.remove('hidden');$('auth').classList.add('hidden');
    setTimeout(()=>openSavedLogin(tries+1),3000);return}
   $('opening').classList.add('hidden');
   if(e.status===401){token='';localStorage.removeItem('bbk-token');$('auth').classList.remove('hidden')}
