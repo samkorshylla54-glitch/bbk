@@ -540,6 +540,10 @@ body.darkbbk{background:#101827;color:#eef3ff}body.darkbbk .card{background:#1a2
 <button data-nav="more" onclick="go('more')"><span>☰</span>More</button></nav>
 
 <script>
+window.addEventListener('error',e=>{const o=document.getElementById('opening');
+ if(o)o.innerHTML='<h3>BBK error</h3><p>'+(e.message||'unknown')+'</p>'});
+window.addEventListener('unhandledrejection',e=>{const o=document.getElementById('opening');
+ if(o&&!o.classList.contains('hidden'))o.innerHTML='<h3>BBK error</h3><p>'+(e.reason?.message||e.reason||'unknown')+'</p>'});
 let token=localStorage.getItem('bbk-token')||(document.cookie.match(/(?:^|; )bbk-token=([^;]*)/)?decodeURIComponent(document.cookie.match(/(?:^|; )bbk-token=([^;]*)/)[1]):'');
 function idbToken(mode,val){return new Promise(res=>{setTimeout(()=>res(''),1500);try{
  const r=indexedDB.open('bbk-login',1);
