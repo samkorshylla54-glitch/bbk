@@ -1181,6 +1181,10 @@ async function downloadPdfBill(id){try{const{file}=await invoicePdfFile(id);
  setTimeout(()=>URL.revokeObjectURL(a.href),1500)}catch(e){alert(e.message)}}
 async function sharePdfBill(id){try{const{inv,party,file}=await invoicePdfFile(id);
  const text=`${biz.name} invoice ${inv.number} - Total ${inr(inv.total_paise)}`;
+ if(window.BBKNative&&BBKNative.sharePdf){
+  const buf=new Uint8Array(await file.arrayBuffer());let bin='';
+  for(let i=0;i<buf.length;i+=8192)bin+=String.fromCharCode(...buf.subarray(i,i+8192));
+  BBKNative.sharePdf(btoa(bin),file.name);return}
  if(navigator.canShare&&navigator.canShare({files:[file]})){
   await navigator.share({files:[file],title:file.name,text});return}
  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();
@@ -1533,6 +1537,10 @@ async function shareCreditPdf(id){try{const r=reminderQueue.find(x=>x.partyId===
  const file=new File([makeInvoicePdf(inv,party,{title:'Credit Statement',showWords:true})],
   'Credit_'+party.name.replace(/[^A-Za-z0-9]+/g,'_')+'.pdf',{type:'application/pdf'});
  const text=r.text;
+ if(window.BBKNative&&BBKNative.sharePdf){
+  const buf=new Uint8Array(await file.arrayBuffer());let bin='';
+  for(let i=0;i<buf.length;i+=8192)bin+=String.fromCharCode(...buf.subarray(i,i+8192));
+  BBKNative.sharePdf(btoa(bin),file.name);return}
  if(navigator.canShare&&navigator.canShare({files:[file]})){
   await navigator.share({files:[file],title:file.name,text});return}
  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();
@@ -1635,6 +1643,10 @@ async function downloadBusinessCard(){await generateBusinessCard();const file=aw
  setTimeout(()=>URL.revokeObjectURL(a.href),1500)}
 async function shareBusinessCard(){await generateBusinessCard();const file=await businessCardFile();
  const text=biz.name+' business card';
+ if(window.BBKNative&&BBKNative.sharePdf){
+  const buf=new Uint8Array(await file.arrayBuffer());let bin='';
+  for(let i=0;i<buf.length;i+=8192)bin+=String.fromCharCode(...buf.subarray(i,i+8192));
+  BBKNative.sharePdf(btoa(bin),file.name);return}
  if(navigator.canShare&&navigator.canShare({files:[file]})){
   try{await navigator.share({files:[file],title:file.name,text});return}catch(e){if(e.name==='AbortError')return}}
  await downloadBusinessCard();alert('Business card downloaded. Open WhatsApp and attach it.')}
