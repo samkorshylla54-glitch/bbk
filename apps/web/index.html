@@ -115,8 +115,8 @@ body.darkbbk{background:#101827;color:#eef3ff}body.darkbbk .card{background:#1a2
 <button class="pill" onclick="openProfile()">👤 Profile</button>
 <div class="headbtn"><button id="modeBtn" class="pill" onclick="toggleMode()">🔒 Staff</button></div></header>
 <main>
-<section id="opening" class="card" style="text-align:center;padding:40px 16px"><div style="font-size:44px">📒</div><h3>Opening BBK…</h3><p class="muted">Your login is saved. Please wait.</p></section>
-<section id="auth" class="card hidden"><h3 id="authTitle">🔐 Login to BBK</h3><p class="muted">Fast billing, stock, udhar, GST and profit — for every business.</p>
+<section id="opening" class="card hidden" style="text-align:center;padding:40px 16px"><div style="font-size:44px">📒</div><h3>Opening BBK…</h3><p class="muted">Your login is saved. Please wait.</p></section>
+<section id="auth" class="card"><h3 id="authTitle">🔐 Login to BBK</h3><p class="muted">Fast billing, stock, udhar, GST and profit — for every business.</p>
 <div class="grid2"><button id="loginTab" class="btn btn2" onclick="setAuthMode('login')">Login</button>
 <button id="registerTab" class="btn ghost" onclick="setAuthMode('register')">New Account</button></div>
 <div id="registerFields" class="hidden">
@@ -1972,7 +1972,6 @@ async function openSavedLogin(tries=0){
  catch(e){
   if(e.status===401){
    if(await restoreSessionOnce())return;
-   try{const d=await api('/auth/auto-owner','POST',{});saveToken(d.token);await show();return}catch(e2){}
   }
   if(tries<2){$('opening').classList.remove('hidden');$('auth').classList.add('hidden');
    setTimeout(()=>openSavedLogin(tries+1),3000);return}
@@ -1985,9 +1984,7 @@ async function openSavedLogin(tries=0){
 (async()=>{if(!token){token=await idbToken('get');
  if(token){saveToken(token);$('auth').classList.add('hidden');$('opening').classList.remove('hidden')}}
  if(token)openSavedLogin();
- else{try{$('auth').classList.add('hidden');$('opening').classList.remove('hidden');
-   const d=await api('/auth/auto-owner','POST',{});saveToken(d.token);await show();
-  }catch(e){setTimeout(()=>location.reload(),3000)}}
+ else{$('opening').classList.add('hidden');$('auth').classList.remove('hidden')}
  if(false&&navigator.credentials&&window.PasswordCredential){
   try{const c=await navigator.credentials.get({password:true,mediation:'silent'});
    if(c&&c.id&&c.password){$('auth').classList.add('hidden');$('opening').classList.remove('hidden');
