@@ -948,6 +948,7 @@ async function makeBill(){if(!cart.size)return alert('Add at least one item');
   await show();go('billing');
   $('lastBillActions').innerHTML=`<div class="banner">✅ ${esc(lastInvoice.number)} saved · ${inr(lastInvoice.total_paise)}</div>
   <div class="two"><button class="btn btn3" onclick="sharePdfBill(${lastInvoice.id})">WhatsApp PDF</button>
+  <button class="btn btn2" onclick="viewPdfBill(${lastInvoice.id})">👁 View PDF</button>
   <button class="btn btn2" onclick="downloadPdfBill(${lastInvoice.id})">Download PDF</button>
   <button class="btn ghost" onclick="printBill(${lastInvoice.id})">Print</button>
   <button class="btn ghost" onclick="startBill('sale')">New Bill</button></div>`}
@@ -970,6 +971,7 @@ function billRow(i){const party=parties.find(p=>p.id===i.party_id);
  ${i.status!=='paid'&&i.status!=='cancelled'?`<button class="smallbtn greenb" onclick="payBill(${i.id},${i.total_paise},${i.paid_paise})">Pay</button>`:''}
  ${i.status!=='cancelled'?`<button class="smallbtn" style="background:#fff3cd;color:#8a5a00" onclick="editInvoice(${i.id})">✏️ Edit ${esc(i.doc_type)}</button>`:''}
  <button class="smallbtn greenb" onclick="sharePdfBill(${i.id})">WA PDF</button>
+ <button class="smallbtn" onclick="viewPdfBill(${i.id})">👁 View PDF</button>
  <button class="smallbtn" onclick="downloadPdfBill(${i.id})">PDF</button>
  <button class="smallbtn" onclick="printBill(${i.id})">Print</button>
  ${i.status!=='cancelled'?`<button class="smallbtn redb" onclick="cancelBill(${i.id})">Cancel</button>`:''}</div></div>`}
@@ -1145,6 +1147,9 @@ function invoiceFileName(inv){const type=inv.doc_type==='sale'?'Sale':inv.doc_ty
 async function invoicePdfFile(id){const inv=await api('/invoices/'+id);
  const party=parties.find(p=>p.id===inv.party_id);
  return{inv,party,file:new File([makeInvoicePdf(inv,party)],invoiceFileName(inv),{type:'application/pdf'})}}
+async function viewPdfBill(id){try{const{file}=await invoicePdfFile(id);
+ const url=URL.createObjectURL(file);const win=window.open(url,'_blank');
+ if(!win)location.href=url;setTimeout(()=>URL.revokeObjectURL(url),60000)}catch(e){alert(e.message)}}
 async function downloadPdfBill(id){try{const{file}=await invoicePdfFile(id);
  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();
  setTimeout(()=>URL.revokeObjectURL(a.href),1500)}catch(e){alert(e.message)}}
