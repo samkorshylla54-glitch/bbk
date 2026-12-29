@@ -561,6 +561,8 @@ function saveToken(t){token=t;try{localStorage.setItem('bbk-token',t)}catch(e){}
   if(em&&pw&&window.PasswordCredential&&navigator.credentials)
    navigator.credentials.store(new PasswordCredential({id:em,password:pw,name:em})).catch(()=>{});
  }catch(e){}}
+async function clearSavedLogin(){token='';try{localStorage.removeItem('bbk-token')}catch(e){}
+ document.cookie='bbk-token=;max-age=0;path=/;SameSite=Lax;Secure';await idbToken('set','')}
 let biz=null,dash=null,products=[],invoices=[],parties=[],expenses=[],cart=new Map(),editingId=null,lastInvoice=null,editingInvoiceId=null,signatureImage='',signatureWidth=600,signatureHeight=200,selectedSaleItem=null,signatureDirty=false;
 let owner=sessionStorage.getItem('bbk-owner')==='1';
 const $=id=>document.getElementById(id);
@@ -678,7 +680,7 @@ async function resetWithRecoveryCode(){try{const d=await api('/auth/reset-with-r
  if($('forgotId').value.includes('@'))$('email').value=$('forgotId').value.trim();
  $('pass').value='';$('recoveryCode').value='';$('recoveryNewPass').value=''}
  catch(e){$('msg').style.color='#c40f24';$('msg').textContent=e.message}}
-function logout(){token='';localStorage.removeItem('bbk-token');location.reload()}
+async function logout(){await clearSavedLogin();location.reload()}
 async function show(){$('opening')?.classList.add('hidden');
  [biz,dash,products,invoices,parties,expenses]=await Promise.all([
   api('/business'),api('/dashboard'),api('/products'),api('/invoices'),api('/parties'),api('/expenses')]);
@@ -2128,7 +2130,7 @@ async function openSavedLogin(tries=0){
   if(tries<2){$('opening').classList.remove('hidden');$('auth').classList.add('hidden');
    setTimeout(()=>openSavedLogin(tries+1),3000);return}
   $('opening').classList.add('hidden');
-  if(e.status===401){token='';localStorage.removeItem('bbk-token');$('auth').classList.remove('hidden')}
+  if(e.status===401){await clearSavedLogin();$('auth').classList.remove('hidden')}
   else{$('opening').innerHTML='<h3>Server is waking up…</h3><p class=muted>Your login is saved.</p><button class="btn" onclick="location.reload()">Open BBK</button>';
    $('opening').classList.remove('hidden')}
  }
