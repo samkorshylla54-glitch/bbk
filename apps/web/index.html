@@ -1340,7 +1340,7 @@ async function saveSignature(){const btn=$('saveSignatureBtn');
    upi_id:biz.upi_id,state_code:biz.state_code,invoice_prefix:biz.invoice_prefix,
    allow_credit_sale:!!biz.allow_credit_sale,allow_negative_stock:!!biz.allow_negative_stock,
    invoice_style:style,phone2:biz.phone2,description:biz.description,logo:biz.logo});
-  fillSettings();await savePhoneBackup();
+  fillSettings();await savePhoneSnapshot();
   $('signatureStatus').style.color='#087a43';
   $('signatureStatus').textContent=signatureImage?'Signature saved ✅ It will come on invoice PDF.':'Signature removal saved ✅';
   alert('Signature saved ✅')}
@@ -2049,7 +2049,7 @@ async function saveProfileSignature(){useProfileSignature();
    upi_id:biz.upi_id,state_code:biz.state_code,invoice_prefix:biz.invoice_prefix,
    allow_credit_sale:!!biz.allow_credit_sale,allow_negative_stock:!!biz.allow_negative_stock,
    invoice_style:style,phone2:biz.phone2,description:biz.description,logo:biz.logo});
-  fillSettings();await savePhoneBackup();fillProfileModal();
+  fillSettings();await savePhoneSnapshot();fillProfileModal();
   $('profileSignatureStatus').textContent='Authorized signature saved ✅ It will come on invoice PDF.';
   alert('Authorized signature saved ✅')}
  catch(e){alert(e.message)}
@@ -2073,7 +2073,7 @@ async function saveProfileModal(){useProfileSignature();
   allow_credit_sale:!!biz.allow_credit_sale,allow_negative_stock:!!biz.allow_negative_stock,
   invoice_style:readInvoiceStyle()});
   $('shop').textContent=biz.name;updateShopLogo();fillSettings();renderProfileBox();
-  await savePhoneBackup();closeProfile();alert('Business Profile saved ✅')}
+  await savePhoneSnapshot();closeProfile();alert('Business Profile saved ✅')}
  catch(e){alert(e.message)}}
 function openProfile(){if(!token||!biz){$('msg').textContent='Login first, then tap Profile to add business details.';window.scrollTo({top:0,behavior:'smooth'});return}
  fillProfileModal();profileTab('basic');$('profileModal').classList.remove('hidden')}
@@ -2102,7 +2102,7 @@ async function saveSettings(){
  address:$('setAddress').value,city:$('setCity').value,district:$('setDistrict').value,pin_code:$('setPin').value,landmark:$('setLandmark').value,email:biz.email,gstin:$('setGstin').value,upi_id:$('setUpi').value,
  state_code:$('setState').value||'17',invoice_prefix:$('setPrefix').value||'INV-',
  allow_credit_sale:$('setCredit').checked,allow_negative_stock:$('setNegative').checked,invoice_style:readInvoiceStyle(),phone2:biz.phone2,description:biz.description,logo:biz.logo});
- $('shop').textContent=biz.name;updateShopLogo();fillSettings();renderProfileBox();await savePhoneBackup();alert('Profile saved ✅')}catch(e){alert(e.message)}}
+ $('shop').textContent=biz.name;updateShopLogo();fillSettings();renderProfileBox();await savePhoneSnapshot();alert('Profile saved ✅')}catch(e){alert(e.message)}}
 (function(){const target=$('profileBusiness');
  const settings=$('profileSettings'),invoice=$('invoiceStyleCard');
  if(target&&settings){settings.classList.add('hidden');target.appendChild(settings)}
