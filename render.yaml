@@ -3,7 +3,7 @@ services:
     name: bbk
     runtime: node
     plan: free
-    buildCommand: echo "no build needed"
+    buildCommand: npm install --omit=dev --no-audit --no-fund
     startCommand: node apps/api/server.mjs
     envVars:
       - key: JWT_SECRET

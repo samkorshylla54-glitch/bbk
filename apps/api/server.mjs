@@ -31,6 +31,107 @@ db.exec(fs.readFileSync(new URL('../../db/migrations/001_init.sql', import.meta.
   db.exec(`CREATE TABLE IF NOT EXISTS shared_pdfs(
     id TEXT PRIMARY KEY,business_id INTEGER,filename TEXT,data TEXT,created_at INTEGER)`);
 }
+// ---- Permanent Neon Postgres backup/restore (optional, via DATABASE_URL) ----
+// Local SQLite stays the working DB. When DATABASE_URL is set, a full dump of
+// every table is kept in Neon table bbk_state(id=1). On startup, if the local
+// DB is empty (e.g. free host disk reset) and Neon has a dump, it is restored.
+// After every successful mutating request the dump is re-saved (debounced).
+// All Neon errors are logged and swallowed: BBK keeps running on SQLite alone.
+const NEON_TABLE_ORDER = ['businesses','users','categories','parties','products',
+  'accounts','bank_accounts','invoices','invoice_items','payments','expenses',
+  'stock_movements','journal_entries','journal_lines','vehicles','job_cards',
+  'job_card_parts','cheques','reminder_logs','shared_pdfs','password_resets',
+  'audit_logs'];
+let neonSql = null, neonReady = false, neonSaveTimer = null;
+let neonSaving = false, neonDirty = false, neonInitAbandoned = false;
+
+function existingTables() {
+  return db.prepare(`SELECT name FROM sqlite_master WHERE type='table'
+    AND name NOT LIKE 'sqlite_%'`).all().map(r => r.name);
+}
+function dumpAllTables() {
+  const tables = {};
+  for (const t of existingTables())
+    tables[t] = db.prepare('SELECT * FROM "' + t + '"').all();
+  return { version: 1, exportedAt: new Date().toISOString(), tables };
+}
+function restoreDump(dump) {
+  const tables = (dump && dump.tables) || {};
+  const have = new Set(existingTables());
+  const ordered = [...NEON_TABLE_ORDER.filter(t => have.has(t) && Array.isArray(tables[t])),
+    ...Object.keys(tables).filter(t => have.has(t) && !NEON_TABLE_ORDER.includes(t))];
+  let rows = 0;
+  db.exec('PRAGMA foreign_keys=OFF');
+  try {
+    db.exec('BEGIN');
+    for (const t of ordered) {
+      const cols = db.prepare('PRAGMA table_info("' + t + '")').all().map(c => c.name);
+      for (const row of tables[t]) {
+        const keys = cols.filter(c => Object.prototype.hasOwnProperty.call(row, c));
+        if (!keys.length) continue;
+        const vals = keys.map(k => {
+          const v = row[k];
+          if (v === undefined) return null;
+          if (typeof v === 'boolean') return v ? 1 : 0;
+          if (v !== null && typeof v === 'object') return JSON.stringify(v);
+          return v;
+        });
+        db.prepare('INSERT OR IGNORE INTO "' + t + '"(' + keys.join(',') + ') VALUES(' +
+          keys.map(() => '?').join(',') + ')').run(...vals);
+        rows++;
+      }
+    }
+    db.exec('COMMIT');
+  } catch (e) { try { db.exec('ROLLBACK'); } catch {} throw e; }
+  finally { db.exec('PRAGMA foreign_keys=ON'); }
+  return rows;
+}
+async function saveNeonState() {
+  if (!neonSql) return;
+  if (neonSaving) { neonDirty = true; return; }
+  neonSaving = true;
+  try {
+    const dump = JSON.stringify(dumpAllTables());
+    await neonSql`INSERT INTO bbk_state(id, data, updated_at)
+      VALUES(1, ${dump}::jsonb, now())
+      ON CONFLICT(id) DO UPDATE SET data=EXCLUDED.data, updated_at=now()`;
+    neonReady = true;
+  } catch (e) { console.error('Neon backup save failed:', e.message || e); }
+  neonSaving = false;
+  if (neonDirty) { neonDirty = false; scheduleNeonSave(); }
+}
+function scheduleNeonSave() {
+  if (!process.env.DATABASE_URL) return;
+  clearTimeout(neonSaveTimer);
+  neonSaveTimer = setTimeout(() => { saveNeonState(); }, 1500);
+  if (neonSaveTimer.unref) neonSaveTimer.unref();
+}
+async function initNeonBackup() {
+  if (!process.env.DATABASE_URL) return;
+  try {
+    const { neon } = await import('@neondatabase/serverless');
+    neonSql = neon(process.env.DATABASE_URL);
+    await neonSql`CREATE TABLE IF NOT EXISTS bbk_state(
+      id int PRIMARY KEY, data jsonb, updated_at timestamptz)`;
+    if (neonInitAbandoned) return;
+    const localCount = db.prepare('SELECT COUNT(*) AS c FROM businesses').get().c;
+    if (!localCount) {
+      const rows = await neonSql`SELECT data FROM bbk_state WHERE id=1`;
+      if (neonInitAbandoned) return;
+      const data = rows && rows[0] && rows[0].data;
+      const dump = typeof data === 'string' ? JSON.parse(data) : data;
+      if (dump && dump.tables && (dump.tables.businesses || []).length) {
+        const n = restoreDump(dump);
+        console.log('Neon backup restored into empty SQLite:', n, 'rows');
+      }
+    }
+    neonReady = true;
+    // Make sure Neon holds the current state (first deploy / after restore).
+    await saveNeonState();
+  } catch (e) {
+    console.error('Neon backup init failed (continuing on SQLite):', e.message || e);
+  }
+}
 const SECRET = process.env.JWT_SECRET || 'dev-only-change-me';
 const hash = p => { const s = crypto.randomBytes(16).toString('hex');
   return s + ':' + crypto.scryptSync(p, s, 64).toString('hex'); };
@@ -132,7 +233,9 @@ function creditCustomers(bizId,minDuePaise=0){return db.prepare(`SELECT p.*,
   &&normalizePhone(p.phone).length===10)}
 const body = req => new Promise(r => { let d=''; req.on('data',c=>d+=c); req.on('end',()=>r(JSON.parse(d||'{}'))); });
 
-http.createServer(async (req, res) => {
+const server = http.createServer(async (req, res) => {
+  if (['POST','PUT','DELETE','PATCH'].includes(req.method))
+    res.on('finish', () => { if (res.statusCode >= 200 && res.statusCode < 300) scheduleNeonSave(); });
   if (req.method === 'OPTIONS') return send(res, 204, {});
   try {
     if (req.url === '/' || req.url === '/index.html') {
@@ -217,7 +320,7 @@ http.createServer(async (req, res) => {
       res.writeHead(200,{'Content-Type':'application/javascript','Cache-Control':'no-cache'});
       return res.end(`self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open('bbk-v3').then(c=>c.addAll(['/','/manifest.webmanifest','/icon-192.png','/icon-512.png'])))});self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!=='bbk-v3').map(k=>caches.delete(k)))).then(()=>clients.claim())));self.addEventListener('fetch',e=>{e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)))});`);
     }
-    if (req.url === '/health') return send(res, 200, {ok:true, app:'BBK'});
+    if (req.url === '/health') return send(res, 200, {ok:true, app:'BBK', db: process.env.DATABASE_URL ? 'neon-backup' : 'sqlite-only', neonReady});
     if (req.url === '/auth/register' && req.method === 'POST') {
       const b = await body(req);
       if (!b.businessName || !b.name || !b.email || !b.password || b.password.length < 6)
@@ -944,4 +1047,9 @@ http.createServer(async (req, res) => {
     if (msg.includes('FOREIGN KEY')) return send(res, 400, {error:'This record belongs to an old/expired account. Please logout, register/login again, then retry.'});
     return send(res, 500, {error: msg});
   }
-}).listen(process.env.PORT || 4000, () => console.log('BBK API on :' + (process.env.PORT||4000)));
+});
+// Restore from Neon (if local DB empty) before accepting requests; cap the
+// wait so an unreachable Neon can never block startup.
+await Promise.race([initNeonBackup(),
+  new Promise(r => setTimeout(() => { neonInitAbandoned = true; r(); }, 10000))]);
+server.listen(process.env.PORT || 4000, () => console.log('BBK API on :' + (process.env.PORT||4000)));
