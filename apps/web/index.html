@@ -1686,8 +1686,43 @@ function showSetting(kind){const titles={general:'General',transaction:'Transact
   '<p class="muted">Half Paid, Full Paid and Full Udhar buttons are in Billing.</p>'+
   '<button class="btn" onclick="closeSettings();startBill(\'sale\')">New Sale Bill</button>';
  else if(kind==='invoice')html+=
-  '<p class="muted">Invoice theme, paper, logo, terms, UPI and Authorized Signature.</p>'+
-  '<button class="btn" onclick="closeSettings();openProfile();profileTab(\'business\');setTimeout(()=>document.getElementById(\'invoiceStyleCard\').scrollIntoView({behavior:\'smooth\'}),150)">Open Invoice Print Settings</button>';
+  '<h4>Transaction Theme</h4><div class="row">'+
+  ['#9b8cf2','#0077a8','#9aa0a6','#666','#a8a15a','#5b8def','#00a9e0','#00a651','#c40f24'].map(c=>
+   `<button onclick="saveBbkSetting('invoiceThemeColor','${c}');alert('Theme colour saved ✅')" style="width:42px;height:42px;border-radius:50%;background:${c};border:2px solid #fff"></button>`).join('')+'</div>'+
+  settingSelect('companyNameSize','Company Name Text Size',['Small','Medium','Large'])+
+  settingToggle('printLogo','Company Logo','Show logo on invoice')+
+  settingToggle('printAddress','Address','Show business address')+
+  settingToggle('printEmail','Email','Show email')+
+  settingToggle('printPhone','Phone number','Show phone')+
+  settingToggle('printGstin','GSTIN on Sale','Show GSTIN')+
+  settingToggle('billOfSupply','Print Bill of Supply for non tax invoices','Non-tax invoice title')+
+  settingInput('extraTopSpaces','Extra spaces on top of PDF','0')+
+  settingToggle('originalDuplicate','Print Original/Duplicate','Original copy text')+
+  '<h4>Totals & Taxes</h4>'+
+  settingToggle('expandTable','Expand table to print on whole page','Full page table')+
+  settingInput('minRows','Min. No. of rows in Item Table','0')+
+  settingToggle('totalQty','Total Item Quantity','Show total quantity')+
+  settingToggle('decimalAmount','Amount with Decimal (eg 0.00)','Two decimal places')+
+  settingToggle('receivedAmount','Received amount','Show received')+
+  settingToggle('balanceAmount','Balance amount','Show balance')+
+  settingToggle('partyBalance','Print Current Balance of Party','Customer balance')+
+  settingToggle('taxDetails','Tax details','GST breakup')+
+  settingToggle('amountGrouping','Amount Grouping','Indian grouping 1,00,000')+
+  settingSelect('wordsFormat','Amount in words format',['Indian (e.g. 1,00,000)','International'])+
+  settingToggle('youSaved','You Saved','Show discount saved')+
+  '<h4>Footer</h4>'+
+  settingToggle('printDescription','Print description','Business description')+
+  settingToggle('printTerms','Terms & Conditions','Show terms')+
+  settingInput('termsText','Set Terms & Conditions','Thanks for doing business with us!')+
+  settingToggle('receivedBy','Print Received by details','Received by line')+
+  settingToggle('deliveredBy','Print Delivered by details','Delivered by line')+
+  settingToggle('signatureText','Print Signature Text','Authorized Signatory')+
+  settingInput('customSignatureText','Set Custom Signature Text','Authorized Signatory')+
+  settingToggle('paymentModePrint','Payment Mode','Cash/UPI/Credit')+
+  settingToggle('acknowledgement','Print Acknowledgement','Receiver seal and sign')+
+  settingToggle('pageNumbers','Print Page Numbers','Page number on PDF')+
+  '<button class="btn" onclick="closeSettings();openProfile();profileTab(\'business\');setTimeout(()=>document.getElementById(\'invoiceStyleCard\').scrollIntoView({behavior:\'smooth\'}),150)">Open Invoice Style</button>'+
+  '<button class="btn btn3" onclick="alert(\'Invoice Print settings saved ✅\')">Apply Changes</button>';
  else if(kind==='gst')html+=settingToggle('defaultGst','GST bill by default','CGST + SGST inside state, IGST outside')+
   settingInput('gstin','GSTIN','15-digit GSTIN')+
   '<button class="btn btn2" onclick="closeSettings();go(\'more\');reports()">GST Report</button>';
