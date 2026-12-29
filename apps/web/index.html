@@ -683,6 +683,12 @@ async function show(){$('opening')?.classList.add('hidden');
  [biz,dash,products,invoices,parties,expenses]=await Promise.all([
   api('/business'),api('/dashboard'),api('/products'),api('/invoices'),api('/parties'),api('/expenses')]);
  $('auth').classList.add('hidden');$('app').classList.remove('hidden');$('bottomNav').classList.remove('hidden');
+ // Restore saved business details from phone if server reset removed them
+ try{const savedProfile=JSON.parse(localStorage.getItem('bbk-profile-backup')||'null');
+  if(savedProfile&&(savedProfile.phone||savedProfile.address)&&!(biz.phone&&biz.address)){
+   biz=await api('/business','PUT',{...savedProfile});}
+  if(biz.phone||biz.address)localStorage.setItem('bbk-profile-backup',JSON.stringify(biz));
+ }catch(e){}
  $('shop').textContent=biz.name||'BBK';updateShopLogo();fillSettings();applyMode();renderAll();renderPending();
  const restored=await maybeRestorePhoneBackup();if(restored)return;
  savePhoneSnapshot()}
