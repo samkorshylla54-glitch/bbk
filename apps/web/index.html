@@ -1609,13 +1609,13 @@ function planPricing(){const sub=subData();const exp=sub.expiry?new Date(sub.exp
   :`<button class="btn" onclick="startTrial()">Start 30 days FREE experience</button>`;
  const m=document.createElement('div');m.id='subModal';m.style='position:fixed;inset:0;background:#e9f1fd;z-index:9999;overflow:auto;padding:18px';
  m.innerHTML=`<button class="btn ghost" onclick="document.getElementById('subModal').remove()">‹ Back</button>
- <h2>💎 BBK Subscription</h2><p class=banner>🎁 First 30 days FREE full experience. After that only ₹50/year.</p><p class="muted">Your plan: <b>${active?sub.plan+' till '+exp.toLocaleDateString('en-IN')+' ('+daysLeft+' days left)':'Free'}</b></p>
+ <h2>💎 BBK Subscription</h2><p class=banner>🎁 First 30 days FREE full experience. After that Normal ₹50/year or Pro ₹100/year.</p><p class="muted">Your plan: <b>${active?sub.plan+' till '+exp.toLocaleDateString('en-IN')+' ('+daysLeft+' days left)':'Free'}</b></p>
  <div class="card"><h3>Free — ₹0</h3><p>Billing, items, parties, udhar, dashboard, PDF invoice, WhatsApp PDF.</p><button class="btn ghost" onclick="useFreePlan()">Use Free</button></div>
- <div class="card"><h3>⭐ Pro Normal — ₹50/year</h3><p>Everything in Free + BBK AI, advanced reports, Sam Score, priority support, no limits.</p>
+ <div class="card"><h3>⭐ Normal — ₹50/year</h3><p>Everything in Free + BBK AI, advanced reports, Sam Score, priority support, no limits.</p>
  ${trialBtn}<br><br>
  <button class="btn btn3" onclick="paySubscription(50,'Pro Normal Yearly')">Pay ₹50 with UPI</button></div>
- <div class="card"><h3>👑 Pro Yearly — ₹50/year</h3><p>Best for shops. Everything in Pro for 12 months. Only ₹50 per year.</p>
- <button class="btn btn3" onclick="paySubscription(50,'Pro Yearly')">Pay ₹50 with UPI</button></div>
+ <div class="card"><h3>👑 Pro — ₹100/year</h3><p>Many advantages: BBK AI, Sam Score, advanced reports, profit lock, low-stock alert, udhar reminder, priority support, all languages, no limits.</p>
+ <button class="btn btn3" onclick="paySubscription(100,'Pro Yearly')">Pay ₹100 with UPI</button></div>
  <div class="card"><h3>Owner payment UPI</h3><p class="muted">Sam: enter your UPI ID here once. Customers will pay to this UPI.</p>
  <input id="ownerUpi" placeholder="yourname@upi" value="${sub.ownerUpi||'samkorshylla54-1@okaxis'}">
  <button class="btn ghost" onclick="saveOwnerUpi()">Save UPI ID</button>
