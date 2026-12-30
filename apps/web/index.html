@@ -761,9 +761,9 @@ function renderVristo(){const el=$('vristoDash');if(!el||!dash)return;
  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
  const yr=new Date().getFullYear();const inc=[],exp=[];
  for(let m=0;m<12;m++){const key=yr+'-'+String(m+1).padStart(2,'0');
-  inc.push(invoices.filter(i=>i.doc_type==='sale'&&i.status!=='cancelled'&&i.date.startsWith(key)).reduce((s,i)=>s+i.total_paise,0)/100);
-  exp.push(expenses.filter(e=>e.date.startsWith(key)).reduce((s,e)=>s+e.amount_paise,0)/100+
-   invoices.filter(i=>i.doc_type==='purchase'&&i.status!=='cancelled'&&i.date.startsWith(key)).reduce((s,i)=>s+i.total_paise,0)/100)}
+  inc.push(invoices.filter(i=>i.doc_type==='sale'&&i.status!=='cancelled'&&(i.date||'').startsWith(key)).reduce((s,i)=>s+i.total_paise,0)/100);
+  exp.push(expenses.filter(e=>(e.date||'').startsWith(key)).reduce((s,e)=>s+e.amount_paise,0)/100+
+   invoices.filter(i=>i.doc_type==='purchase'&&i.status!=='cancelled'&&(i.date||'').startsWith(key)).reduce((s,i)=>s+i.total_paise,0)/100)}
  const max=Math.max(100,...inc,...exp);
  const smooth=a=>{const p=a.map((v,i)=>[i*29+8,118-v/max*100]);let d='M'+p[0][0]+','+p[0][1];
   for(let i=1;i<p.length;i++){const [x,y]=p[i],[px,py]=p[i-1];d+=' C'+(px+14)+','+py+' '+(x-14)+','+y+' '+x+','+y}return d};
@@ -809,7 +809,7 @@ function renderVristo(){const el=$('vristoDash');if(!el||!dash)return;
    </div>
   </div>
  </div></div>`}
-function renderDashboard(){if(!dash)return;renderVristo();
+function renderDashboard(){if(!dash)return;try{renderVristo()}catch(e){console.log(e)}
  const today=new Date();const iso=d=>d.toISOString().slice(0,10);
  const week=new Date(today);week.setDate(today.getDate()-6);
  const month=iso(today).slice(0,8)+'01';
