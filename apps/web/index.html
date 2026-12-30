@@ -620,7 +620,7 @@ function showLanguagePicker(){const langs=[['English','English'],['Hindi','ह�
  document.body.appendChild(m)}
 function pickLanguage(v){saveBbkSetting('language',v);document.getElementById('langPicker')?.remove();setTimeout(applyLanguage,80);toast('Language: '+v)}
 async function register(){const btn=$('createBtn');if(btn.disabled)return;btn.disabled=true;btn.textContent='Creating account...';try{const d=await api('/auth/register','POST',{businessName:$('biz').value,name:$('name').value,email:$('email').value,phone:$('regPhone').value,address:$('regAddress').value,city:$('regCity').value,district:$('regDistrict').value,pin_code:$('regPin').value,landmark:$('regLandmark').value,gstin:$('regGstin').value,upi_id:$('regUpi').value,stateCode:$('regState').value,password:$('pass').value});
- token=d.token;saveToken(token);await show();showLanguagePicker()}catch(e){$('msg').style.color='#c40f24';$('msg').textContent=e.message;if(e.code==='ACCOUNT_EXISTS')setAuthMode('login')}finally{btn.disabled=false;btn.textContent='Create Account'}}
+ token=d.token;saveToken(token);await show();startTrialSilent();showLanguagePicker()}catch(e){$('msg').style.color='#c40f24';$('msg').textContent=e.message;if(e.code==='ACCOUNT_EXISTS')setAuthMode('login')}finally{btn.disabled=false;btn.textContent='Create Account'}}
 async function login(){const id=$('email').value.trim()||$('regPhone').value.trim();
  const pass=$('pass').value;const btn=$('loginBtn');
  if(!id||!pass){$('msg').style.color='#c40f24';$('msg').textContent='Enter email/mobile and password';return}
@@ -1605,10 +1605,10 @@ function saveSub(d){localStorage.setItem('bbk-subscription',JSON.stringify(d))}
 function planPricing(){const sub=subData();const exp=sub.expiry?new Date(sub.expiry):null;const active=exp&&exp>new Date();
  const m=document.createElement('div');m.id='subModal';m.style='position:fixed;inset:0;background:#e9f1fd;z-index:9999;overflow:auto;padding:18px';
  m.innerHTML=`<button class="btn ghost" onclick="document.getElementById('subModal').remove()">‹ Back</button>
- <h2>💎 BBK Subscription</h2><p class="muted">Your plan: <b>${active?sub.plan+' till '+exp.toLocaleDateString('en-IN'):'Free'}</b></p>
+ <h2>💎 BBK Subscription</h2><p class=banner>🎁 First 30 days FREE full experience. After that only ₹50/year.</p><p class="muted">Your plan: <b>${active?sub.plan+' till '+exp.toLocaleDateString('en-IN'):'Free'}</b></p>
  <div class="card"><h3>Free — ₹0</h3><p>Billing, items, parties, udhar, dashboard, PDF invoice, WhatsApp PDF.</p><button class="btn ghost" onclick="saveSub({plan:'Free'});planPricingRefresh()">Use Free</button></div>
  <div class="card"><h3>⭐ Pro Normal — ₹50/year</h3><p>Everything in Free + BBK AI, advanced reports, Sam Score, priority support, no limits.</p>
- <button class="btn" onclick="startTrial()">Start 14 days FREE trial</button><br><br>
+ <button class="btn" onclick="startTrial()">Start 30 days FREE experience</button><br><br>
  <button class="btn btn3" onclick="paySubscription(50,'Pro Normal Yearly')">Pay ₹50 with UPI</button></div>
  <div class="card"><h3>👑 Pro Yearly — ₹50/year</h3><p>Best for shops. Everything in Pro for 12 months. Only ₹50 per year.</p>
  <button class="btn btn3" onclick="paySubscription(50,'Pro Yearly')">Pay ₹50 with UPI</button></div>
@@ -1619,7 +1619,8 @@ function planPricing(){const sub=subData();const exp=sub.expiry?new Date(sub.exp
  <button class="btn" onclick="activateWhatsApp()">📲 I paid — Activate on WhatsApp</button></div>`;
  document.body.appendChild(m)}
 function planPricingRefresh(){document.getElementById('subModal')?.remove();planPricing()}
-function startTrial(){const d=subData();d.plan='Pro Trial';d.expiry=new Date(Date.now()+14*864e5).toISOString();saveSub(d);toast('14 days Pro trial started');planPricingRefresh()}
+function startTrialSilent(){const d=subData();if(!d.expiry){d.plan='Free Experience';d.expiry=new Date(Date.now()+30*864e5).toISOString();saveSub(d)}}
+function startTrial(){const d=subData();d.plan='Pro Trial';d.expiry=new Date(Date.now()+30*864e5).toISOString();saveSub(d);toast('30 days free experience started');planPricingRefresh()}
 function saveOwnerUpi(){const d=subData();d.ownerUpi=document.getElementById('ownerUpi').value.trim();saveSub(d);toast('UPI saved')}
 function paySubscription(amount,plan){const d=subData();const upi='samkorshylla54-1@okaxis';
  d.pendingPlan=plan;d.pendingAmount=amount;saveSub(d);
