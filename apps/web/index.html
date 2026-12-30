@@ -599,7 +599,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 showInstallBox();
 function go(v){document.querySelectorAll('.view').forEach(x=>x.classList.remove('on'));$('view-'+v).classList.add('on');
- document.querySelectorAll('[data-nav]').forEach(x=>x.classList.toggle('on',x.dataset.nav===v));window.scrollTo({top:0,behavior:'smooth'})}
+ document.querySelectorAll('[data-nav]').forEach(x=>x.classList.toggle('on',x.dataset.nav===v));window.scrollTo({top:0,behavior:'smooth'});if(v==='dashboard'&&dash)try{renderDashboard()}catch(e){}}
 function applyMode(){const b=$('modeBtn');b.textContent=owner?'👑 Owner':'🔒 Staff';b.classList.toggle('owner',owner)}
 function toggleMode(){if(owner){owner=false;sessionStorage.removeItem('bbk-owner');applyMode();renderAll();return}
  const pin=prompt('Enter Owner PIN');if(pin===null)return;
@@ -744,7 +744,7 @@ function renderProfileBox(){if(!biz)return;const missing=[];
  const box=$('profileBox');box.classList.toggle('hidden',!missing.length);
  if(missing.length)box.innerHTML=`🏪 Complete business profile: add ${missing.join(', ')} for proper invoice.
  <button class="smallbtn" onclick="go('more')">Add Now</button>`}
-function renderAll(){renderProfileBox();renderDash();renderSamScore();renderDashboard();renderInsights();renderItemPicker();renderCart();renderBills();renderProducts();renderParties();renderExpenses();fillPartySelect();loadReminderSettings()}
+function renderAll(){try{renderProfileBox()}catch(e){} try{renderDash()}catch(e){} try{renderSamScore()}catch(e){} try{renderDashboard()}catch(e){}renderInsights();renderItemPicker();renderCart();renderBills();renderProducts();renderParties();renderExpenses();fillPartySelect();loadReminderSettings()}
 function renderDash(){
  const cards=[["You'll Get",inr(dash.receivablesPaise),'green'],["You'll Give",inr(dash.payablesPaise),'red'],
  ['Today Sale',inr(dash.todaySalesPaise),'blue'],['Month Sale',inr(dash.monthSalesPaise),'blue'],
@@ -1589,7 +1589,7 @@ function editProduct(id){const p=products.find(x=>x.id===id);if(!p)return;editin
  $('pname').value=p.name;$('pprice').value=p.sale_price_paise/100;$('pcost').value=p.purchase_price_paise/100;
  $('pstock').value=p.opening_stock;$('pstock').disabled=true;$('pmin').value=p.min_stock;$('pgst').value=p.gst_rate;
  $('phsn').value=p.hsn||'';$('pbarcode').value=p.barcode||'';$('punit').value=p.unit||'pcs';
- $('saveItemBtn').textContent='Save Changes';$('cancelEditBtn').classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'})}
+ $('saveItemBtn').textContent='Save Changes';$('cancelEditBtn').classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'});if(v==='dashboard'&&dash)try{renderDashboard()}catch(e){}}
 function cancelEdit(){editingId=null;['pname','pprice','pcost','pstock','pmin','pgst','phsn','pbarcode'].forEach(id=>$(id).value='');
  $('punit').value='pcs';$('pstock').disabled=false;$('saveItemBtn').textContent='+ Add Item';$('cancelEditBtn').classList.add('hidden')}
 async function adjustStock(id){const qty=prompt('Stock change: +10 to add, -2 to reduce');if(!qty)return;
