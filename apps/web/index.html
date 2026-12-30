@@ -693,6 +693,16 @@ async function resetWithRecoveryCode(){try{const d=await api('/auth/reset-with-r
  $('pass').value='';$('recoveryCode').value='';$('recoveryNewPass').value=''}
  catch(e){$('msg').style.color='#c40f24';$('msg').textContent=e.message}}
 async function logout(){await clearSavedLogin();location.reload()}
+
+async function openSavedLogin(){ $('auth').classList.add('hidden');$('opening').classList.remove('hidden');
+ for(let attempt=1;attempt<=5;attempt++){
+  try{await show();return}catch(e){
+   if(attempt<5){$('opening').innerHTML='<h3>Opening BBK…</h3><p>Restoring your login, try '+attempt+'/5</p>';
+    await new Promise(r=>setTimeout(r,2500));continue}
+   // Only show login after all retries; keep saved token for next open
+   $('opening').classList.add('hidden');$('auth').classList.remove('hidden');
+   const m=$('msg');if(m)m.textContent='Login saved. Server slow — close and open app again, or login once.';
+  }}}
 async function show(){$('opening')?.classList.add('hidden');
  [biz,dash,products,invoices,parties,expenses]=await Promise.all([
   api('/business'),api('/dashboard'),api('/products'),api('/invoices'),api('/parties'),api('/expenses')]);
