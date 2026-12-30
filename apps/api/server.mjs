@@ -238,7 +238,7 @@ const server = http.createServer(async (req, res) => {
     res.on('finish', () => { if (res.statusCode >= 200 && res.statusCode < 300) scheduleNeonSave(); });
   if (req.method === 'OPTIONS') return send(res, 204, {});
   try {
-    if (req.url === '/' || req.url === '/index.html') {
+    if (req.url === '/' || req.url.startsWith('/?') || req.url.startsWith('/index.html')) {
       res.writeHead(200,{'Content-Type':'text/html','Cache-Control':'no-store'});
       return res.end(fs.readFileSync(new URL('../web/index.html', import.meta.url),'utf8'));
     }
