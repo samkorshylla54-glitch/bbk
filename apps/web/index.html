@@ -613,8 +613,14 @@ function setAuthMode(mode){const reg=mode==='register';
  $('registerTab').className='btn '+(reg?'btn2':'ghost');
  $('email').placeholder=reg?'Email address':'Email or mobile number';
  $('msg').textContent=''}
-async function register(){try{const d=await api('/auth/register','POST',{businessName:$('biz').value,name:$('name').value,email:$('email').value,phone:$('regPhone').value,address:$('regAddress').value,city:$('regCity').value,district:$('regDistrict').value,pin_code:$('regPin').value,landmark:$('regLandmark').value,gstin:$('regGstin').value,upi_id:$('regUpi').value,stateCode:$('regState').value,password:$('pass').value});
- token=d.token;saveToken(token);await show()}catch(e){$('msg').style.color='#c40f24';$('msg').textContent=e.message;if(e.code==='ACCOUNT_EXISTS')setAuthMode('login')}}
+
+function showLanguagePicker(){const langs=[['English','English'],['Hindi','हिन्दी'],['Hinglish','Hinglish'],['Spanish','Español'],['Kannada','ಕನ್ನಡ'],['Assamese','অসমীয়া'],['Bengali','বাংলা'],['Tamil','தமிழ்'],['Telugu','తెలుగు'],['Marathi','मराठी'],['Gujarati','ગુજરાતી'],['Punjabi','ਪੰਜਾਬੀ'],['Malayalam','മലയാളം'],['Odia','ଓଡ଼ିଆ'],['French','Français'],['Arabic','العربية'],['Portuguese','Português']];
+ const m=document.createElement('div');m.id='langPicker';m.style='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:18px';
+ m.innerHTML=`<div style="background:#fff;border-radius:18px;padding:20px;width:100%;max-width:380px;max-height:85vh;overflow:auto"><h3 style="margin:0 0 6px">Select your language</h3><p style="color:#666;margin:0 0 14px">Choose language for BBK app</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:9px">${langs.map(([v,n])=>`<button class="btn ghost" style="padding:13px" onclick="pickLanguage('${v}')">${n}</button>`).join('')}</div></div>`;
+ document.body.appendChild(m)}
+function pickLanguage(v){saveBbkSetting('language',v);document.getElementById('langPicker')?.remove();setTimeout(applyLanguage,80);toast('Language: '+v)}
+async function register(){const btn=$('createBtn');if(btn.disabled)return;btn.disabled=true;btn.textContent='Creating account...';try{const d=await api('/auth/register','POST',{businessName:$('biz').value,name:$('name').value,email:$('email').value,phone:$('regPhone').value,address:$('regAddress').value,city:$('regCity').value,district:$('regDistrict').value,pin_code:$('regPin').value,landmark:$('regLandmark').value,gstin:$('regGstin').value,upi_id:$('regUpi').value,stateCode:$('regState').value,password:$('pass').value});
+ token=d.token;saveToken(token);await show();showLanguagePicker()}catch(e){$('msg').style.color='#c40f24';$('msg').textContent=e.message;if(e.code==='ACCOUNT_EXISTS')setAuthMode('login')}finally{btn.disabled=false;btn.textContent='Create Account'}}
 async function login(){const id=$('email').value.trim()||$('regPhone').value.trim();
  const pass=$('pass').value;const btn=$('loginBtn');
  if(!id||!pass){$('msg').style.color='#c40f24';$('msg').textContent='Enter email/mobile and password';return}
@@ -940,16 +946,18 @@ function renderTotals(){const t=cartTotals();
  <div class="row"><span>Discount</span><b>− ${inr(t.discount)}</b></div>
  <div class="row"><span>Total</span><b class="blue">${inr(t.total)}</b></div>
  <div class="row"><span>Balance</span><b class="${t.balance>0?'red':'green'}">${inr(t.balance)}</b></div>`}
-async function makeBill(){if(!cart.size)return alert('Add at least one item');
+async function makeBill(){const btn=$('saveBillBtn');if(btn.disabled)return;if(!cart.size)return alert('Add at least one item');
  const t=cartTotals();
  if(t.balance>0&&!$('billParty').value&&!$('customerName').value.trim()&&$('docType').value==='sale'&&
   !confirm('Balance '+inr(t.balance)+' will be Walk-in udhar. Select customer name for proper udhar tracking. Continue?'))return;
- const partyId=await ensureBillParty();
- const payload={doc_type:$('docType').value,party_id:partyId,
+ const oldLabel=btn.textContent;btn.disabled=true;btn.textContent='Saving...';
+ let payload=null;
+ try{const partyId=await ensureBillParty();
+  payload={doc_type:$('docType').value,party_id:partyId,
   is_gst:$('isGst').checked,discount_paise:t.overallDiscount,paid_paise:t.paid,method:$('payMethod').value,
   place_of_supply:biz.state_code||'17',
   items:[...cart.values()].map(x=>({product_id:x.p.id,description:x.p.name,hsn:x.p.hsn,qty:x.qty,rate_paise:x.rate,discount_paise:x.discountPaise||0,gst_rate:x.gstRate??x.p.gst_rate??0}))};
- try{const wasEditing=editingInvoiceId;
+  const wasEditing=editingInvoiceId;
   lastInvoice=wasEditing?await api('/invoices/'+wasEditing,'PUT',payload):await api('/invoices','POST',payload);
   editingInvoiceId=null;$('saveBillBtn').textContent='Save Bill';$('cancelBillEditBtn').classList.add('hidden');
   cart.clear();$('discount').value='';$('billPaid').value='';
@@ -959,17 +967,21 @@ async function makeBill(){if(!cart.size)return alert('Add at least one item');
   <button class="btn btn2" onclick="viewPdfBill(${lastInvoice.id})">PDF</button>
   <button class="btn ghost" onclick="printBill(${lastInvoice.id})">Print</button>
   <button class="btn ghost" onclick="startBill('sale')">New Bill</button></div>`}
- catch(e){if(e.network&&!editingInvoiceId){const q=JSON.parse(localStorage.getItem('bbk-pending')||'[]');q.push(payload);
+ catch(e){if(e.network&&!editingInvoiceId&&payload){const q=JSON.parse(localStorage.getItem('bbk-pending')||'[]');q.push(payload);
    localStorage.setItem('bbk-pending',JSON.stringify(q));cart.clear();renderCart();renderPending();
    alert('Saved offline in phone. Tap Sync when internet/server is back.')}
-  else alert(e.message)}}
+  else alert(e.message)}
+ finally{btn.disabled=false;btn.textContent=editingInvoiceId?oldLabel:'Save Bill'}}
 function renderPending(){const q=JSON.parse(localStorage.getItem('bbk-pending')||'[]');
  $('pendingBox').classList.toggle('hidden',!q.length);
  if(q.length)$('pendingBox').innerHTML=`⏳ ${q.length} bill(s) saved offline. <button class="smallbtn" onclick="syncPending()">Sync Now</button>`}
-async function syncPending(){let q=JSON.parse(localStorage.getItem('bbk-pending')||'[]');const left=[];
+let syncingPending=false;
+async function syncPending(){if(syncingPending)return;syncingPending=true;
+ try{let q=JSON.parse(localStorage.getItem('bbk-pending')||'[]');const left=[];
  for(const payload of q){try{await api('/invoices','POST',payload)}catch(e){left.push(payload)}}
  localStorage.setItem('bbk-pending',JSON.stringify(left));renderPending();await show();
  alert(left.length?left.length+' bill(s) still pending':'All offline bills synced ✅')}
+ finally{syncingPending=false}}
 function billRow(i){const party=parties.find(p=>p.id===i.party_id);
  return `<div class="row"><div class="grow"><b>${esc(i.number)}</b> <span class="badge blueb">${esc(i.doc_type)}</span><br>
  <small class="muted">${i.date} · ${party?esc(party.name):'Walk-in'}${party?.phone?' · 📞 '+esc(party.phone):''}${party?.address?'<br>📍 '+esc(party.address):''}<br>
@@ -1483,12 +1495,15 @@ function renderProducts(){const q=($('productSearch').value||'').toLowerCase();
   <button class="smallbtn redb" onclick="deleteProduct(${p.id})">Delete</button></div>
   <span class="badge ${p.stock<=p.min_stock?'warn':''}">Stock ${p.stock}</span></div>`}).join('')
  :'<p class="muted">No items found.</p>'}
-async function saveProduct(){const data={name:$('pname').value.trim(),sale_price_paise:paise($('pprice').value),
+async function saveProduct(){const btn=$('saveItemBtn');if(btn.disabled)return;
+ const data={name:$('pname').value.trim(),sale_price_paise:paise($('pprice').value),
  purchase_price_paise:paise($('pcost').value),opening_stock:+$('pstock').value||0,min_stock:+$('pmin').value||0,
  gst_rate:+$('pgst').value||0,hsn:$('phsn').value||null,barcode:$('pbarcode').value||null,unit:$('punit').value||'pcs'};
  if(!data.name)return alert('Item name required');
+ btn.disabled=true;btn.textContent='Saving...';
  try{if(editingId)await api('/products/'+editingId,'PUT',data);else await api('/products','POST',data);
-  cancelEdit();await show();go('items')}catch(e){alert(e.message)}}
+  cancelEdit();await show();go('items')}catch(e){alert(e.message)}
+ finally{btn.disabled=false;btn.textContent=editingId?'Save Changes':'+ Add Item'}}
 function editProduct(id){const p=products.find(x=>x.id===id);if(!p)return;editingId=id;
  $('pname').value=p.name;$('pprice').value=p.sale_price_paise/100;$('pcost').value=p.purchase_price_paise/100;
  $('pstock').value=p.opening_stock;$('pstock').disabled=true;$('pmin').value=p.min_stock;$('pgst').value=p.gst_rate;
