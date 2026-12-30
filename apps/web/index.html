@@ -350,7 +350,7 @@ body.darkbbk{background:#101827;color:#eef3ff}body.darkbbk .card{background:#1a2
 <div class="two"><input id="expCat" placeholder="Category (Rent, Petrol, Tea)"><input id="expAmt" type="number" placeholder="Amount ₹"></div>
 <div class="two"><select id="expMethod"><option>Cash</option><option>UPI</option><option>Bank</option><option>Card</option></select>
 <input id="expNote" placeholder="Note (optional)"></div>
-<button class="btn" onclick="addExpense()">Save Expense</button><div id="expenses"></div></div>
+<button class="btn" id="saveExpenseBtn" onclick="addExpense()">Save Expense</button><div id="expenses"></div></div>
 
 <div class="card"><h3>📊 Reports</h3>
 <button class="btn ghost" onclick="reports()">Profit · GST · Cash Summary</button>
@@ -575,6 +575,51 @@ const $=id=>document.getElementById(id);
 const inr=p=>'₹'+((+p||0)/100).toLocaleString('en-IN',{maximumFractionDigits:2});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const paise=v=>Math.round((+v||0)*100);
+function toast(msg){let t=$('bbkToast');if(!t){t=document.createElement('div');t.id='bbkToast';
+ t.style='position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#17264a;color:#fff;padding:10px 16px;border-radius:20px;font-weight:750;z-index:10001;max-width:90vw;text-align:center';
+ document.body.appendChild(t)}t.textContent=msg;t.style.display='block';
+ clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2600)}
+function saveBbkSetting(k,v){try{const s=JSON.parse(localStorage.getItem('bbk-settings')||'{}');s[k]=v;
+ localStorage.setItem('bbk-settings',JSON.stringify(s))}catch(e){}}
+function applyLanguage(){try{const s=JSON.parse(localStorage.getItem('bbk-settings')||'{}');
+ if(s.language)document.documentElement.lang=s.language.slice(0,2).toLowerCase()}catch(e){}}
+function bizAddress(){if(!biz)return'';return[biz.address,biz.landmark,biz.city,biz.district,biz.pin_code]
+ .filter(Boolean).join(', ')}
+function updateShopLogo(){const el=$('shopLogo');if(!el)return;
+ el.textContent=(biz?.name||'B').trim().slice(0,1).toUpperCase()||'B'}
+function fillSettings(){if(!biz)return;
+ const set=(id,v)=>{const e=$(id);if(e)e.value=v??''};
+ set('setName',biz.name);set('setPhone',biz.phone);set('setAddress',biz.address);
+ set('setCity',biz.city);set('setDistrict',biz.district);set('setPin',biz.pin_code);
+ set('setLandmark',biz.landmark);set('setGstin',biz.gstin);set('setUpi',biz.upi_id);
+ set('setState',biz.state_code||'17');set('setPrefix',biz.invoice_prefix||'INV-');
+ if($('setCredit'))$('setCredit').checked=biz.allow_credit_sale!==0;
+ if($('setNegative'))$('setNegative').checked=!!biz.allow_negative_stock;
+ try{fillInvoiceStyle()}catch(e){}}
+async function saveSettings(){if(!biz)throw new Error('Login first');
+ biz=await api('/business','PUT',{name:$('setName').value.trim(),phone:$('setPhone').value.trim(),
+  address:$('setAddress').value.trim(),city:$('setCity').value.trim(),district:$('setDistrict').value.trim(),
+  pin_code:$('setPin').value.trim(),landmark:$('setLandmark').value.trim(),gstin:$('setGstin').value.trim(),
+  upi_id:$('setUpi').value.trim(),state_code:$('setState').value.trim()||'17',
+  invoice_prefix:$('setPrefix').value.trim()||'INV-',allow_credit_sale:$('setCredit').checked,
+  allow_negative_stock:$('setNegative').checked,email:biz.email,phone2:biz.phone2,
+  description:biz.description,logo:biz.logo,invoice_style:readInvoiceStyle()});
+ $('shop').textContent=biz.name||'BBK';updateShopLogo();fillSettings();
+ try{localStorage.setItem('bbk-profile-backup',JSON.stringify(biz))}catch(e){}
+ toast('Profile saved ✅');return biz}
+function renderExpenses(){const el=$('expenses');if(!el)return;
+ el.innerHTML=expenses.length?expenses.slice(0,20).map(e=>`<div class="row"><div class="grow"><b>${esc(e.category||'Other')}</b><br><small class="muted">${esc(e.date||'')} · ${esc(e.method||'Cash')}${e.note?' · '+esc(e.note):''}</small></div><b class="red">− ${inr(e.amount_paise)}</b></div>`).join('')
+ :'<p class="muted">No expenses yet.</p>'}
+async function addExpense(){const btn=$('saveExpenseBtn');if(btn&&btn.disabled)return;
+ const amount=paise($('expAmt').value);
+ if(!amount||amount<0)return alert('Enter expense amount');
+ if(btn){btn.disabled=true;btn.textContent='Saving...'}
+ try{await api('/expenses','POST',{category:$('expCat').value.trim()||'Other',amount_paise:amount,
+   method:$('expMethod').value,note:$('expNote').value.trim()||null});
+  ['expCat','expAmt','expNote'].forEach(id=>$(id).value='');
+  await show();go('more');toast('Expense saved ✅')}
+ catch(e){alert(e.message)}
+ finally{if(btn){btn.disabled=false;btn.textContent='Save Expense'}}}
 async function api(path,method='GET',body){
  let r;try{r=await fetch(path,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:body?JSON.stringify(body):undefined})}
  catch(e){const x=new Error('No internet / server sleeping. Try again.');x.network=true;throw x}
