@@ -1433,7 +1433,7 @@ async function handleScannedBarcode(code,target){
 
 let aiScanItems=[],aiScanDistributor=null;
 async function aiScanInvoice(input){const file=input.files?.[0];if(!file)return;
- const box=$('aiScanResult');box.innerHTML='<div class="banner">🤖 AI reading invoice photo… first time may take 20-40 seconds.</div>';
+ const box=$('aiScanResult');box.innerHTML='<div class="banner">🤖 AI reading invoice photo… 20-40 seconds. Keep app open.</div><img src="'+URL.createObjectURL(file)+'" style="width:100%;border-radius:12px;margin-top:8px">';
  try{
   await loadScriptOnce('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
   const result=await Tesseract.recognize(file,'eng');
@@ -1457,7 +1457,13 @@ function parseAiInvoice(text){const lower=text.toLowerCase();
   const small=nums.filter(n=>n<=500);if(small.length)qty=small[0];
   aiScanItems.push({product,qty,line})}
  const box=$('aiScanResult');
- if(!aiScanItems.length){box.innerHTML=`<div class="card"><h3>🤖 AI Scan Result</h3>
+ if(!aiScanItems.length){
+  const guesses=lines.filter(l=>/[a-zA-Z]{3}/.test(l)&&/\d/.test(l)&&!/total|invoice|gst|phone|date/i.test(l)).slice(0,8);
+  box.innerHTML=`<div class="card"><h3>🤖 AI Scan Result</h3>
+  <p>New items found in photo. Tap to add item + stock:</p>
+  ${guesses.map((l,i)=>`<div class="row"><div class="grow">${esc(l)}</div><button class="btn btn3" onclick="addScannedNewItem(${i})">Add</button></div>`).join('')||'<p class=muted>No item line found. Take clear straight photo.</p>'}
+  <script>window._scanGuesses=${JSON.stringify(guesses)}<\/script>`+
+  `<div class="card"><h3>🤖 AI Scan Result</h3>
   <p>Distributor: <b>${aiScanDistributor?esc(aiScanDistributor.name):'Not matched'}</b></p>
   <p class="muted">No existing item matched. Add item name exactly like invoice in Items, then scan again. Clear photo helps.</p>
   <details><summary>See AI read text</summary><pre>${esc(text.slice(0,2000))}</pre></details></div>`;return}
@@ -1469,6 +1475,12 @@ function parseAiInvoice(text){const lower=text.toLowerCase();
  <button class="btn btn3" onclick="confirmAiScanStock()">✅ Confirm & Plus Stock</button>
  <details><summary>See AI read text</summary><pre>${esc(text.slice(0,2000))}</pre></details></div>`;
  box.scrollIntoView({behavior:'smooth'})}
+async function addScannedNewItem(i){const line=(window._scanGuesses||[])[i]||'';const nums=(line.match(/\d+(?:\.\d+)?/g)||[]).map(Number);
+ const name=line.replace(/[0-9₹.,xX\-]/g,' ').replace(/\s+/g,' ').trim()||'New Item';
+ const qty=nums.find(n=>n>0&&n<=500)||1;const price=nums.filter(n=>n>qty).pop()||0;
+ if(!confirm('Add item: '+name+'\nQty stock: '+qty+'\nPrice: ₹'+price))return;
+ try{await api('/products','POST',{name,sale_price_paise:Math.round(price*100),purchase_price_paise:Math.round(price*100),opening_stock:qty,gst_rate:0});
+ toast('Item added from invoice ✅');await show();go('items')}catch(e){alert(e.message)}}
 async function confirmAiScanStock(){if(!aiScanItems.length)return;
  const items=aiScanItems.map((x,i)=>({product_id:x.product.id,description:x.product.name,
   hsn:x.product.hsn,qty:+$('aiScanQty'+i).value||0,
