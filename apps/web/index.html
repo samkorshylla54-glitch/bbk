@@ -1613,7 +1613,7 @@ function planPricing(){const sub=subData();const exp=sub.expiry?new Date(sub.exp
  <div class="card"><h3>👑 Pro Yearly — ₹50/year</h3><p>Best for shops. Everything in Pro for 12 months. Only ₹50 per year.</p>
  <button class="btn btn3" onclick="paySubscription(50,'Pro Yearly')">Pay ₹50 with UPI</button></div>
  <div class="card"><h3>Owner payment UPI</h3><p class="muted">Sam: enter your UPI ID here once. Customers will pay to this UPI.</p>
- <input id="ownerUpi" placeholder="yourname@upi" value="${sub.ownerUpi||''}">
+ <input id="ownerUpi" placeholder="yourname@upi" value="${sub.ownerUpi||'samkorshylla54-1@okaxis'}">
  <button class="btn ghost" onclick="saveOwnerUpi()">Save UPI ID</button>
  <p class="muted">After payment, customer taps WhatsApp button and sends screenshot. Owner activates Pro.</p>
  <button class="btn" onclick="activateWhatsApp()">📲 I paid — Activate on WhatsApp</button></div>`;
@@ -1621,7 +1621,7 @@ function planPricing(){const sub=subData();const exp=sub.expiry?new Date(sub.exp
 function planPricingRefresh(){document.getElementById('subModal')?.remove();planPricing()}
 function startTrial(){const d=subData();d.plan='Pro Trial';d.expiry=new Date(Date.now()+14*864e5).toISOString();saveSub(d);toast('14 days Pro trial started');planPricingRefresh()}
 function saveOwnerUpi(){const d=subData();d.ownerUpi=document.getElementById('ownerUpi').value.trim();saveSub(d);toast('UPI saved')}
-function paySubscription(amount,plan){const d=subData();const upi=d.ownerUpi||document.getElementById('ownerUpi')?.value.trim();
+function paySubscription(amount,plan){const d=subData();const upi=d.ownerUpi||document.getElementById('ownerUpi')?.value.trim()||'samkorshylla54-1@okaxis';
  if(!upi)return alert('Owner UPI ID not set yet. Sam, enter your UPI ID in Owner payment UPI box and Save.');
  d.pendingPlan=plan;d.pendingAmount=amount;saveSub(d);
  location.href='upi://pay?pa='+encodeURIComponent(upi)+'&pn=BBK&am='+amount+'&cu=INR&tn='+encodeURIComponent('BBK '+plan)}
