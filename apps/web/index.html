@@ -264,7 +264,7 @@ body.darkbbk{background:#101827;color:#eef3ff}body.darkbbk .card{background:#1a2
 <div class="two"><input id="partyPhone" placeholder="Phone / WhatsApp"><select id="partyKind"><option value="customer">Customer</option><option value="supplier">Supplier</option><option value="both">Both</option></select></div>
 <div class="two"><input id="partyGstin" placeholder="GSTIN (optional)"><input id="partyOpening" type="number" placeholder="Opening balance ₹"></div>
 <input id="partyAddress" placeholder="Address (optional)">
-<button class="btn btn2" onclick="addParty()">+ Add Party</button></div>
+<button class="btn btn2" id="addPartyBtn" onclick="addParty()">+ Add Party</button></div>
 
 <div class="card"><h3>📩 Automatic Credit Reminder</h3>
 <p class="muted">BBK finds credit customers with balance due and prepares/sends reminder message.</p>
@@ -1523,11 +1523,14 @@ function renderParties(){const q=($('partySearch').value||'').toLowerCase();
   ${p.phone?`<button class="smallbtn greenb" onclick="remindParty(${p.id})">WhatsApp</button>`:''}</div>
   <span class="badge ${bal>0?'warn':''}">${bal>=0?'Get ':'Give '}${inr(Math.abs(bal))}</span></div>`}).join('')
  :'<p class="muted">No parties found.</p>'}
-async function addParty(){if(!$('partyName').value.trim())return alert('Party name required');
+async function addParty(){const btn=$('addPartyBtn');if(btn.disabled)return;
+ if(!$('partyName').value.trim())return alert('Party name required');
+ btn.disabled=true;btn.textContent='Saving...';
  try{await api('/parties','POST',{name:$('partyName').value.trim(),phone:$('partyPhone').value,kind:$('partyKind').value,
   gstin:$('partyGstin').value||null,address:$('partyAddress').value||null,opening_balance_paise:paise($('partyOpening').value)});
   ['partyName','partyPhone','partyGstin','partyAddress','partyOpening'].forEach(id=>$(id).value='');
-  await show();go('parties')}catch(e){alert(e.message)}}
+  await show();go('parties')}catch(e){alert(e.message)}
+ finally{btn.disabled=false;btn.textContent='+ Add Party'}}
 async function partyLedger(id){try{const d=await api('/parties/'+id+'/ledger');
  $('ledger').innerHTML=`<h4>${esc(d.party.name)} Ledger · Balance ${inr(d.balancePaise)}</h4>`+
  (d.invoices.length?d.invoices.map(i=>`<div class="row"><span>${esc(i.number)} ${esc(i.doc_type)}<br><small class="muted">${i.date} · ${i.status}</small></span><b>${inr(i.total_paise)}</b></div>`).join(''):'<p class="muted">No transactions.</p>');
