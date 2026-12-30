@@ -32,7 +32,7 @@ main{max-width:820px;margin:auto;padding:9px}
 .quick span{display:block;font-size:20px;margin-bottom:3px}
 h3{margin:1px 0 10px;font-size:15px}h4{margin:12px 0 6px}
 input,select,textarea{width:100%;padding:10px;border:1px solid #d7e1ef;border-radius:10px;margin:4px 0;font-size:14px;background:#fbfdff;color:#17264a}
-textarea{min-height:58px}.grid2,.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+textarea{min-height:58px}.grid2,.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.three{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .btn{width:100%;padding:11px;border:0;border-radius:11px;background:#e11d2e;color:#fff;font-weight:850;font-size:14px;margin-top:6px}
 .btn2{background:#1450b4}.btn3{background:#0a8a4b}.ghost{background:#fff;color:#1450b4;border:1px solid #cfe0ff}
 .smallbtn{border:1px solid #cfe0ff;background:#eef4ff;color:#1450b4;border-radius:16px;padding:5px 9px;font-weight:800;font-size:11px;margin:2px}
@@ -94,7 +94,7 @@ input[type=color]{height:42px;padding:4px}
  font-size:21px;font-weight:850;color:#39415a;position:sticky;top:0;background:#fff;z-index:2}
 .profile-head button{border:0;background:none;font-size:30px;color:#39415a}
 .profile-body{max-width:760px;margin:auto;padding:18px}
-.logo-circle{width:150px;height:150px;border:3px solid #0784e8;border-radius:50%;background:#eaf4ff;
+.logo-circle{width:120px;height:120px;border:3px solid #0784e8;border-radius:50%;background:#eaf4ff;
  display:grid;place-items:center;margin:8px auto;color:#0784e8;font-weight:800;overflow:hidden}
 .logo-circle img{width:100%;height:100%;object-fit:cover}
 .profile-tabs{display:flex;border-bottom:1px solid #dfe4ee;margin:18px -18px}
@@ -237,7 +237,7 @@ body.darkbbk{background:#101827;color:#eef3ff}body.darkbbk .card{background:#1a2
 <div class="three"><input id="discount" type="number" placeholder="Discount ₹" oninput="renderCart()">
 <select id="payMethod"><option>Cash</option><option>UPI</option><option>Bank</option><option>Card</option><option>Udhar</option></select>
 <input id="billPaid" type="number" placeholder="Paid ₹ (blank=full)" oninput="renderCart()"></div>
-<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:6px 0">
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0">
 <button class="smallbtn greenb" onclick="setPaidMode('full')">Full Paid</button>
 <button class="smallbtn" style="background:#fff3cd;color:#8a5a00" onclick="setPaidMode('half')">Half Paid</button>
 <button class="smallbtn redb" onclick="setPaidMode('udhar')">Full Udhar</button></div>
@@ -771,15 +771,15 @@ function renderVristo(){const el=$('vristoDash');if(!el||!dash)return;
  const income=inc.reduce((a,b)=>a+b,0);
  const totalOrders=invoices.filter(i=>i.doc_type==='sale').length;
  el.innerHTML=`<div style="background:#8b5cf6;border-radius:20px;padding:10px;margin:-6px -6px 14px">
- <div style="background:#fff;border-radius:16px;overflow:hidden;display:flex;min-height:520px">
-  <div style="width:118px;flex:0 0 118px;border-right:1px solid #eee;padding:14px 10px">
-   <div style="font-weight:900;font-size:20px"><span style="color:#7c3aed">V</span> BBK</div>
+ <div style="background:#fff;border-radius:16px;overflow:hidden;display:flex;min-height:0">
+  <div style="width:86px;flex:0 0 86px;border-right:1px solid #eee;padding:14px 10px">
+   <div style="font-weight:900;font-size:20px">BBK</div>
    <div style="background:#f1f5f9;border-radius:8px;padding:9px;margin:16px 0;font-weight:800">▦ Dashboard</div>
    <div style="color:#555;line-height:2.1;font-size:14px">— Sales<br>— Analytics<br>— Finance<br><b style="color:#111">APPS</b><br>💬 Chat<br>✉ Mailbox<br>☑ Todo List<br>🗒 Notes<br>👥 Contacts<br>🧾 Invoice<br>📅 Calendar</div>
   </div>
   <div style="flex:1;padding:14px;min-width:0">
    <input placeholder="🔍 Search..." style="width:55%;padding:9px;border:1px solid #ddd;border-radius:8px">
-   <div style="display:grid;grid-template-columns:1.6fr 1fr;gap:14px;margin-top:14px">
+   <div style="display:grid;grid-template-columns:1fr;gap:14px;margin-top:14px">
     <div><div>Total Profit <b style="color:#2563eb">₹${Math.round(profit).toLocaleString('en-IN')}</b>
      <span style="float:right;font-size:12px"><span style="color:#2563eb">●</span> Income <span style="color:#ef4444">●</span> Expenses</span></div>
      <svg viewBox="0 0 340 130" style="width:100%">
@@ -790,12 +790,12 @@ function renderVristo(){const el=$('vristoDash');if(!el||!dash)return;
      <div style="display:flex;justify-content:space-between;color:#888;font-size:10px">${months.map(m=>'<span>'+m+'</span>').join('')}</div>
     </div>
     <div style="text-align:center">
-     <div style="width:150px;height:150px;margin:auto;border-radius:50%;background:conic-gradient(#fff 0 4%,#f59e0b 4% 34%,#fff 34% 38%,#7c3aed 38% 58%,#fff 58% 62%,#ef4444 62% 88%,#fff 88% 92%,#fbbf24 92%);display:flex;align-items:center;justify-content:center">
-      <div style="background:#fff;width:104px;height:104px;border-radius:50%;padding-top:24px"><small>Total</small><br><b style="font-size:28px">${totalOrders}</b></div></div>
+     <div style="width:120px;height:120px;margin:auto;border-radius:50%;background:conic-gradient(#fff 0 4%,#f59e0b 4% 34%,#fff 34% 38%,#7c3aed 38% 58%,#fff 58% 62%,#ef4444 62% 88%,#fff 88% 92%,#fbbf24 92%);display:flex;align-items:center;justify-content:center">
+      <div style="background:#fff;width:84px;height:84px;border-radius:50%;padding-top:24px"><small>Total</small><br><b style="font-size:28px">${totalOrders}</b></div></div>
      <small>🟠 Sale &nbsp; 🟣 Purchase &nbsp; 🔴 Expense</small>
     </div>
    </div>
-   <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-top:22px;border-top:1px solid #eee;padding-top:16px">
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:22px;border-top:1px solid #eee;padding-top:16px">
     <div><b>Daily Sales</b><br><small>Go to columns for details.</small>
      <div style="display:flex;align-items:flex-end;gap:8px;height:70px;margin-top:10px">
      ${inc.slice(0,7).map(v=>`<i style="display:block;width:16px;background:linear-gradient(#e5e7eb 45%,#f59e0b 45%);height:${20+v/max*50}px"></i>`).join('')}</div></div>
