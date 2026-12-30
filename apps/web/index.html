@@ -170,6 +170,12 @@ body.darkbbk{background:#101827;color:#eef3ff}body.darkbbk .card{background:#1a2
 <button class="smallbtn" onclick="installBBK()">Install BBK App</button></div>
 
 <div class="view on" id="view-home">
+<div class="card" style="background:#fff7e6;border:2px solid #f59e0b"><h3>👋 Easy Start — Normal People Guide</h3>
+<p style="font-size:16px;line-height:1.6"><b>1.</b> Tap <b>Items</b> → add your product + price<br>
+<b>2.</b> Tap <b>Sale</b> → select item → Save Bill<br>
+<b>3.</b> Tap <b>PDF</b> → send bill on WhatsApp<br>
+<b>4.</b> Customer did not pay full? It will show in <b>Udhar</b></p>
+<button class="btn" style="font-size:18px;padding:16px" onclick="easyHelp()">❓ Help Me — Simple Steps</button></div>
 <div class="tabs"><button class="on">Transactions</button><button onclick="go('parties')">Parties</button></div>
 <div class="quick">
 <button onclick="startBill('sale')"><span>🧾</span>Sale</button>
@@ -1644,6 +1650,22 @@ function manageCompanies(){alert('Current company: '+biz.name+'\n\nTo add anothe
 
 function subData(){try{return JSON.parse(localStorage.getItem('bbk-subscription')||'{}')}catch{return{}}}
 function saveSub(d){localStorage.setItem('bbk-subscription',JSON.stringify(d))}
+
+function easyHelp(){const m=document.createElement('div');m.id='easyModal';
+ m.style='position:fixed;inset:0;background:#fff;z-index:9999;overflow:auto;padding:20px;font-size:18px;line-height:1.7';
+ m.innerHTML=`<button class="btn ghost" onclick="document.getElementById('easyModal').remove()">‹ Back</button>
+ <h2>BBK Easy Help</h2>
+ <p><b>Sale</b> = customer buys from you. Make bill here.</p>
+ <p><b>Purchase</b> = you buy stock from supplier.</p>
+ <p><b>Items</b> = your products. Add name, price, stock.</p>
+ <p><b>Parties</b> = customers and suppliers.</p>
+ <p><b>Udhar</b> = customer will pay later. BBK remembers.</p>
+ <p><b>Expense</b> = shop kharcha, rent, light bill.</p>
+ <p><b>PDF</b> = bill photo/file to send on WhatsApp.</p>
+ <p><b>Dashboard</b> = see sale, profit, cash in one place.</p>
+ <h3>First bill in 1 minute</h3><p>Items → Add Item → Sale → tap item → Save Bill → PDF → WhatsApp. Done ✅</p>
+ <button class="btn" style="font-size:18px;padding:16px" onclick="document.getElementById('easyModal').remove();go('items')">Start: Add My First Item</button>`;
+ document.body.appendChild(m)}
 function planPricing(){const sub=subData();const exp=sub.expiry?new Date(sub.expiry):null;const active=exp&&exp>new Date();
  const daysLeft=active?Math.max(1,Math.ceil((exp-new Date())/864e5)):0;const trialUsed=!!(sub.trialUsed||sub.expiry);
  const trialBtn=active?`<button class="btn" disabled>🎁 Free experience active — ${daysLeft} day${daysLeft===1?'':'s'} left</button>`
