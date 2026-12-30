@@ -326,7 +326,7 @@ body.darkbbk{background:#101827;color:#eef3ff}body.darkbbk .card{background:#1a2
 </div>
 
 <div class="card menu-card"><h3>Others</h3>
-<button class="menurow" onclick="planPricing()"><span class="mi">💎</span><span class="grow">Plan & Pricing</span><span class="chev">›</span></button>
+<button class="menurow" onclick="planPricing()"><span class="mi">💎</span><span class="grow">Subscription / Plan</span><span class="chev">›</span></button>
 <button class="menurow" onclick="getDesktop()"><span class="mi">🪟</span><span class="grow">Get Desktop Billing Software</span><span class="chev">›</span></button>
 <button class="menurow" onclick="openSettings()"><span class="mi">⚙️</span><span class="grow">Settings</span><span class="chev">›</span></button>
 <button class="menurow" onclick="toggleSubmenu('helpSub')"><span class="mi">🎧</span><span class="grow">Help & Support</span><span class="chev">⌄</span></button>
@@ -1599,7 +1599,35 @@ async function shareBBK(){const text='BBK — Business Book Keeper\nBilling, sto
  window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank')}
 async function syncAndShare(){await syncPending();await show();go('more');await shareBBK()}
 function manageCompanies(){alert('Current company: '+biz.name+'\n\nTo add another company, logout and create New Account with another email/mobile. Each company data stays separate.')}
-function planPricing(){alert('BBK Plan\n\nFree: Billing, items, parties, dashboard, PDF invoice, credit reminder.\nPro plan idea: ₹299/month for advanced reports, multi-company and priority support.')}
+
+function subData(){try{return JSON.parse(localStorage.getItem('bbk-subscription')||'{}')}catch{return{}}}
+function saveSub(d){localStorage.setItem('bbk-subscription',JSON.stringify(d))}
+function planPricing(){const sub=subData();const exp=sub.expiry?new Date(sub.expiry):null;const active=exp&&exp>new Date();
+ const m=document.createElement('div');m.id='subModal';m.style='position:fixed;inset:0;background:#e9f1fd;z-index:9999;overflow:auto;padding:18px';
+ m.innerHTML=`<button class="btn ghost" onclick="document.getElementById('subModal').remove()">‹ Back</button>
+ <h2>💎 BBK Subscription</h2><p class="muted">Your plan: <b>${active?sub.plan+' till '+exp.toLocaleDateString('en-IN'):'Free'}</b></p>
+ <div class="card"><h3>Free — ₹0</h3><p>Billing, items, parties, udhar, dashboard, PDF invoice, WhatsApp PDF.</p><button class="btn ghost" onclick="saveSub({plan:'Free'});planPricingRefresh()">Use Free</button></div>
+ <div class="card"><h3>⭐ Pro Monthly — ₹299/month</h3><p>Everything in Free + BBK AI, advanced reports, Sam Score, priority support, no limits.</p>
+ <button class="btn" onclick="startTrial()">Start 14 days FREE trial</button><br><br>
+ <button class="btn btn3" onclick="paySubscription(299,'Pro Monthly')">Pay ₹299 with UPI</button></div>
+ <div class="card"><h3>👑 Pro Yearly — ₹2,999/year</h3><p>Save ₹589. Best for shops. Everything in Pro Monthly for 12 months.</p>
+ <button class="btn btn3" onclick="paySubscription(2999,'Pro Yearly')">Pay ₹2,999 with UPI</button></div>
+ <div class="card"><h3>Owner payment UPI</h3><p class="muted">Sam: enter your UPI ID here once. Customers will pay to this UPI.</p>
+ <input id="ownerUpi" placeholder="yourname@upi" value="${sub.ownerUpi||''}">
+ <button class="btn ghost" onclick="saveOwnerUpi()">Save UPI ID</button>
+ <p class="muted">After payment, customer taps WhatsApp button and sends screenshot. Owner activates Pro.</p>
+ <button class="btn" onclick="activateWhatsApp()">📲 I paid — Activate on WhatsApp</button></div>`;
+ document.body.appendChild(m)}
+function planPricingRefresh(){document.getElementById('subModal')?.remove();planPricing()}
+function startTrial(){const d=subData();d.plan='Pro Trial';d.expiry=new Date(Date.now()+14*864e5).toISOString();saveSub(d);toast('14 days Pro trial started');planPricingRefresh()}
+function saveOwnerUpi(){const d=subData();d.ownerUpi=document.getElementById('ownerUpi').value.trim();saveSub(d);toast('UPI saved')}
+function paySubscription(amount,plan){const d=subData();const upi=d.ownerUpi||document.getElementById('ownerUpi')?.value.trim();
+ if(!upi)return alert('Owner UPI ID not set yet. Sam, enter your UPI ID in Owner payment UPI box and Save.');
+ d.pendingPlan=plan;d.pendingAmount=amount;saveSub(d);
+ location.href='upi://pay?pa='+encodeURIComponent(upi)+'&pn=BBK&am='+amount+'&cu=INR&tn='+encodeURIComponent('BBK '+plan)}
+function activateWhatsApp(){const d=subData();const msg='Hello, I paid for BBK '+(d.pendingPlan||'Pro')+' ₹'+(d.pendingAmount||299)+'. Please activate my subscription. Shop: '+(biz?.name||'');
+ window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank')}
+
 function getDesktop(){alert('BBK Desktop\n\nOpen this same BBK link on computer/laptop browser:\n'+location.origin+'\n\nLogin with same email/mobile and password. No separate software needed.')}
 function helpBBK(topic){const help={
  bill:'Billing → Add Items to Sale → select item → quantity/rate → Save → Save Bill.',
