@@ -1603,12 +1603,16 @@ function manageCompanies(){alert('Current company: '+biz.name+'\n\nTo add anothe
 function subData(){try{return JSON.parse(localStorage.getItem('bbk-subscription')||'{}')}catch{return{}}}
 function saveSub(d){localStorage.setItem('bbk-subscription',JSON.stringify(d))}
 function planPricing(){const sub=subData();const exp=sub.expiry?new Date(sub.expiry):null;const active=exp&&exp>new Date();
+ const daysLeft=active?Math.max(1,Math.ceil((exp-new Date())/864e5)):0;const trialUsed=!!(sub.trialUsed||sub.expiry);
+ const trialBtn=active?`<button class="btn" disabled>🎁 Free experience active — ${daysLeft} day${daysLeft===1?'':'s'} left</button>`
+  :trialUsed?`<button class="btn" disabled>30 days free experience finished</button>`
+  :`<button class="btn" onclick="startTrial()">Start 30 days FREE experience</button>`;
  const m=document.createElement('div');m.id='subModal';m.style='position:fixed;inset:0;background:#e9f1fd;z-index:9999;overflow:auto;padding:18px';
  m.innerHTML=`<button class="btn ghost" onclick="document.getElementById('subModal').remove()">‹ Back</button>
- <h2>💎 BBK Subscription</h2><p class=banner>🎁 First 30 days FREE full experience. After that only ₹50/year.</p><p class="muted">Your plan: <b>${active?sub.plan+' till '+exp.toLocaleDateString('en-IN'):'Free'}</b></p>
- <div class="card"><h3>Free — ₹0</h3><p>Billing, items, parties, udhar, dashboard, PDF invoice, WhatsApp PDF.</p><button class="btn ghost" onclick="saveSub({plan:'Free'});planPricingRefresh()">Use Free</button></div>
+ <h2>💎 BBK Subscription</h2><p class=banner>🎁 First 30 days FREE full experience. After that only ₹50/year.</p><p class="muted">Your plan: <b>${active?sub.plan+' till '+exp.toLocaleDateString('en-IN')+' ('+daysLeft+' days left)':'Free'}</b></p>
+ <div class="card"><h3>Free — ₹0</h3><p>Billing, items, parties, udhar, dashboard, PDF invoice, WhatsApp PDF.</p><button class="btn ghost" onclick="useFreePlan()">Use Free</button></div>
  <div class="card"><h3>⭐ Pro Normal — ₹50/year</h3><p>Everything in Free + BBK AI, advanced reports, Sam Score, priority support, no limits.</p>
- <button class="btn" onclick="startTrial()">Start 30 days FREE experience</button><br><br>
+ ${trialBtn}<br><br>
  <button class="btn btn3" onclick="paySubscription(50,'Pro Normal Yearly')">Pay ₹50 with UPI</button></div>
  <div class="card"><h3>👑 Pro Yearly — ₹50/year</h3><p>Best for shops. Everything in Pro for 12 months. Only ₹50 per year.</p>
  <button class="btn btn3" onclick="paySubscription(50,'Pro Yearly')">Pay ₹50 with UPI</button></div>
@@ -1619,8 +1623,11 @@ function planPricing(){const sub=subData();const exp=sub.expiry?new Date(sub.exp
  <button class="btn" onclick="activateWhatsApp()">📲 I paid — Activate on WhatsApp</button></div>`;
  document.body.appendChild(m)}
 function planPricingRefresh(){document.getElementById('subModal')?.remove();planPricing()}
-function startTrialSilent(){const d=subData();if(!d.expiry){d.plan='Free Experience';d.expiry=new Date(Date.now()+30*864e5).toISOString();saveSub(d)}}
-function startTrial(){const d=subData();d.plan='Pro Trial';d.expiry=new Date(Date.now()+30*864e5).toISOString();saveSub(d);toast('30 days free experience started');planPricingRefresh()}
+function useFreePlan(){const d=subData();if(d.expiry&&new Date(d.expiry)>new Date()){toast('Free experience still active — no need to change');return}
+ d.plan='Free';if(d.expiry)d.trialUsed=true;saveSub(d);planPricingRefresh()}
+function startTrialSilent(){const d=subData();if(!d.expiry&&!d.trialUsed){d.plan='Free Experience';d.trialUsed=true;d.expiry=new Date(Date.now()+30*864e5).toISOString();saveSub(d)}}
+function startTrial(){const d=subData();if(d.trialUsed||d.expiry){toast(d.expiry&&new Date(d.expiry)>new Date()?'Free experience already active':'30 days free experience finished');planPricingRefresh();return}
+ d.plan='Pro Trial';d.trialUsed=true;d.expiry=new Date(Date.now()+30*864e5).toISOString();saveSub(d);toast('30 days free experience started');planPricingRefresh()}
 function saveOwnerUpi(){const d=subData();d.ownerUpi=document.getElementById('ownerUpi').value.trim();saveSub(d);toast('UPI saved')}
 function paySubscription(amount,plan){const d=subData();const upi='samkorshylla54-1@okaxis';
  d.pendingPlan=plan;d.pendingAmount=amount;saveSub(d);
