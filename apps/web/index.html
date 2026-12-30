@@ -1607,11 +1607,11 @@ function planPricing(){const sub=subData();const exp=sub.expiry?new Date(sub.exp
  m.innerHTML=`<button class="btn ghost" onclick="document.getElementById('subModal').remove()">‹ Back</button>
  <h2>💎 BBK Subscription</h2><p class="muted">Your plan: <b>${active?sub.plan+' till '+exp.toLocaleDateString('en-IN'):'Free'}</b></p>
  <div class="card"><h3>Free — ₹0</h3><p>Billing, items, parties, udhar, dashboard, PDF invoice, WhatsApp PDF.</p><button class="btn ghost" onclick="saveSub({plan:'Free'});planPricingRefresh()">Use Free</button></div>
- <div class="card"><h3>⭐ Pro Monthly — ₹299/month</h3><p>Everything in Free + BBK AI, advanced reports, Sam Score, priority support, no limits.</p>
+ <div class="card"><h3>⭐ Pro Normal — ₹50/year</h3><p>Everything in Free + BBK AI, advanced reports, Sam Score, priority support, no limits.</p>
  <button class="btn" onclick="startTrial()">Start 14 days FREE trial</button><br><br>
- <button class="btn btn3" onclick="paySubscription(299,'Pro Monthly')">Pay ₹299 with UPI</button></div>
- <div class="card"><h3>👑 Pro Yearly — ₹2,999/year</h3><p>Save ₹589. Best for shops. Everything in Pro Monthly for 12 months.</p>
- <button class="btn btn3" onclick="paySubscription(2999,'Pro Yearly')">Pay ₹2,999 with UPI</button></div>
+ <button class="btn btn3" onclick="paySubscription(50,'Pro Normal Yearly')">Pay ₹50 with UPI</button></div>
+ <div class="card"><h3>👑 Pro Yearly — ₹50/year</h3><p>Best for shops. Everything in Pro for 12 months. Only ₹50 per year.</p>
+ <button class="btn btn3" onclick="paySubscription(50,'Pro Yearly')">Pay ₹50 with UPI</button></div>
  <div class="card"><h3>Owner payment UPI</h3><p class="muted">Sam: enter your UPI ID here once. Customers will pay to this UPI.</p>
  <input id="ownerUpi" placeholder="yourname@upi" value="${sub.ownerUpi||''}">
  <button class="btn ghost" onclick="saveOwnerUpi()">Save UPI ID</button>
@@ -1625,7 +1625,7 @@ function paySubscription(amount,plan){const d=subData();const upi=d.ownerUpi||do
  if(!upi)return alert('Owner UPI ID not set yet. Sam, enter your UPI ID in Owner payment UPI box and Save.');
  d.pendingPlan=plan;d.pendingAmount=amount;saveSub(d);
  location.href='upi://pay?pa='+encodeURIComponent(upi)+'&pn=BBK&am='+amount+'&cu=INR&tn='+encodeURIComponent('BBK '+plan)}
-function activateWhatsApp(){const d=subData();const msg='Hello, I paid for BBK '+(d.pendingPlan||'Pro')+' ₹'+(d.pendingAmount||299)+'. Please activate my subscription. Shop: '+(biz?.name||'');
+function activateWhatsApp(){const d=subData();const msg='Hello, I paid for BBK '+(d.pendingPlan||'Pro')+' ₹'+(d.pendingAmount||50)+'. Please activate my subscription. Shop: '+(biz?.name||'');
  window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank')}
 
 function getDesktop(){alert('BBK Desktop\n\nOpen this same BBK link on computer/laptop browser:\n'+location.origin+'\n\nLogin with same email/mobile and password. No separate software needed.')}
