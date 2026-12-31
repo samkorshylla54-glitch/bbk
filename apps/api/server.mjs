@@ -966,7 +966,7 @@ const server = http.createServer(async (req, res) => {
       const tables=['parties','products','invoices','payments','expenses','stock_movements'];
       const out={exportedAt:new Date().toISOString(),businessId:u.biz};
       out.business=db.prepare('SELECT * FROM businesses WHERE id=?').get(u.biz);
-      out.account=db.prepare('SELECT name,email,phone,password_hash,role FROM users WHERE id=?').get(u.id);
+      out.account=db.prepare('SELECT name,email,phone,role FROM users WHERE id=?').get(u.id);
       out.invoice_items=db.prepare(`SELECT ii.* FROM invoice_items ii JOIN invoices i ON i.id=ii.invoice_id WHERE i.business_id=?`).all(u.biz);
       for(const t of tables){ try{ out[t]=db.prepare(`SELECT * FROM ${t} WHERE business_id=?`).all(u.biz)
         .map(r=>{const c={...r}; delete c.password_hash; return c;}); }catch{ out[t]=[]; } }
