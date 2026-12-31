@@ -496,7 +496,7 @@ body.darkbbk{background:#101827;color:#eef3ff}body.darkbbk .card{background:#1a2
 </div>
 <div class="profile-actions">
 <button class="profile-cancel" onclick="closeProfile()">Cancel</button>
-<button class="profile-save" onclick="saveProfileModal()">Save</button></div>
+<button class="profile-save" onclick="saveProfileModal().catch(e=>alert(e.message))">Save</button></div>
 </div>
 
 
@@ -620,6 +620,86 @@ async function addExpense(){const btn=$('saveExpenseBtn');if(btn&&btn.disabled)r
   await show();go('more');toast('Expense saved ✅')}
  catch(e){alert(e.message)}
  finally{if(btn){btn.disabled=false;btn.textContent='Save Expense'}}}
+
+let profileLogoData=null,profileSigDrawn=false;
+function profileTab(t){$('profileBasic').classList.toggle('hidden',t!=='basic');
+ $('profileBusiness').classList.toggle('hidden',t!=='business');
+ $('profileBasicTab').classList.toggle('on',t==='basic');
+ $('profileBusinessTab').classList.toggle('on',t==='business');
+ if(t==='business')initProfileSignaturePad()}
+function fillProfileModal(){if(!biz)return;
+ const set=(id,v)=>{const e=$(id);if(e)e.value=v??''};
+ set('profName',biz.name);set('profGstin',biz.gstin);set('profPhone',biz.phone);
+ set('profPhone2',biz.phone2);set('profEmail',biz.email);set('profAddress',biz.address);
+ set('profCity',biz.city);set('profDistrict',biz.district);set('profPin',biz.pin_code);
+ set('profLandmark',biz.landmark);set('profDescription',biz.description);set('profUpi',biz.upi_id);
+ if(profileLogoData===null)profileLogoData=biz.logo||'';
+ const box=$('profileLogoBox'),span=box?box.querySelector('span'):null;
+ if(span)span.innerHTML=profileLogoData?'<img src="'+profileLogoData+'" alt="Logo" style="width:112px;height:112px;object-fit:cover;border-radius:50%">':'＋<br><small>Logo</small>';
+ const fields=[biz.name,biz.phone,biz.email,biz.address,biz.city,biz.district,biz.pin_code,biz.gstin,biz.upi_id,profileLogoData];
+ const pct=Math.round(fields.filter(x=>String(x||'').trim()).length/fields.length*100);
+ if($('profilePercent'))$('profilePercent').textContent='Profile '+pct+'% complete';
+ const saved=parseInvoiceStyle().signatureImage||'';
+ if(!profileSigDrawn&&signatureImage===saved||!signatureImage){signatureImage=saved}
+ const st=$('profileSignatureStatus');
+ if(st)st.textContent=signatureImage?(signatureImage===saved?'Saved signature loaded ✅':'Signature ready. Tap Save Authorized Signature.'):'No signature saved yet. Draw above or Upload.';
+ initProfileSignaturePad()}
+function openProfile(){if(!biz)return toast('Login first');
+ profileLogoData=null;profileSigDrawn=false;signatureImage=parseInvoiceStyle().signatureImage||'';
+ fillProfileModal();profileTab('basic');$('profileModal').classList.remove('hidden');window.scrollTo(0,0)}
+function closeProfile(){$('profileModal').classList.add('hidden')}
+function uploadProfileLogo(input){const file=input.files&&input.files[0];if(!file)return;
+ const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{
+  const scale=Math.min(1,400/Math.max(img.width,img.height));const c=document.createElement('canvas');
+  c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  profileLogoData=c.toDataURL('image/jpeg',0.85);fillProfileModal();toast('Logo ready. Tap Save.')};
+  img.src=reader.result};reader.readAsDataURL(file)}
+function initProfileSignaturePad(){const c=$('profileSignaturePad');if(!c||c.dataset.ready)return;c.dataset.ready='1';
+ const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+ ctx.strokeStyle='#17264a';ctx.lineWidth=4;ctx.lineCap='round';let drawing=false,last=null;
+ const pos=e=>{const r=c.getBoundingClientRect();const t=e.touches?e.touches[0]:e;
+  return{x:(t.clientX-r.left)*c.width/r.width,y:(t.clientY-r.top)*c.height/r.height}};
+ const start=e=>{drawing=true;last=pos(e);e.preventDefault()};
+ const move=e=>{if(!drawing)return;profileSigDrawn=true;const p=pos(e);
+  ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.stroke();last=p;e.preventDefault()};
+ c.addEventListener('mousedown',start);c.addEventListener('mousemove',move);
+ window.addEventListener('mouseup',()=>drawing=false);
+ c.addEventListener('touchstart',start,{passive:false});
+ c.addEventListener('touchmove',move,{passive:false});
+ c.addEventListener('touchend',()=>drawing=false)}
+function clearProfileSignature(){profileSigDrawn=false;const c=$('profileSignaturePad');
+ if(c){const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height)}
+ if($('profileSignatureStatus'))$('profileSignatureStatus').textContent='Drawing cleared. Saved signature not removed.'}
+function removeProfileSignature(){profileSigDrawn=false;signatureImage='';signatureWidth=600;signatureHeight=200;
+ clearProfileSignature();
+ if($('profileSignatureStatus'))$('profileSignatureStatus').textContent='Signature removed. Tap Save Authorized Signature to save removal.'}
+async function saveProfileModal(silent){if(!biz)throw new Error('Login first');
+ if(profileSigDrawn){const c=$('profileSignaturePad');
+  signatureImage=c.toDataURL('image/jpeg',0.85);signatureWidth=c.width;signatureHeight=c.height;profileSigDrawn=false}
+ const style=parseInvoiceStyle();style.signatureImage=signatureImage||'';
+ style.signatureWidth=signatureWidth||600;style.signatureHeight=signatureHeight||200;
+ biz=await api('/business','PUT',{name:$('profName').value.trim(),phone:$('profPhone').value.trim(),
+  phone2:$('profPhone2').value.trim(),email:$('profEmail').value.trim()||null,
+  address:$('profAddress').value.trim(),city:$('profCity').value.trim(),
+  district:$('profDistrict').value.trim(),pin_code:$('profPin').value.trim(),
+  landmark:$('profLandmark').value.trim(),description:$('profDescription').value.trim(),
+  gstin:$('profGstin').value.trim(),upi_id:$('profUpi').value.trim(),
+  state_code:biz.state_code||'17',invoice_prefix:biz.invoice_prefix||'INV-',
+  allow_credit_sale:biz.allow_credit_sale!==0,allow_negative_stock:!!biz.allow_negative_stock,
+  invoice_style:style,logo:profileLogoData===null?(biz.logo||null):(profileLogoData||null)});
+ $('shop').textContent=biz.name||'BBK';updateShopLogo();
+ try{localStorage.setItem('bbk-profile-backup',JSON.stringify(biz))}catch(e){}
+ fillProfileModal();if(!silent){toast('Profile saved ✅');closeProfile()}return biz}
+async function saveProfileSignature(){const btn=$('profileSaveSignatureBtn');
+ if(btn&&btn.disabled)return;
+ if(!profileSigDrawn&&!signatureImage&&!confirm('No signature added. Save with no signature?'))return;
+ if(btn){btn.disabled=true;btn.textContent='Saving...'}
+ try{await saveProfileModal(true);toast('Authorized Signature saved ✅');
+  if($('profileSignatureStatus'))$('profileSignatureStatus').textContent='Saved signature loaded ✅'}
+ catch(e){alert(e.message)}
+ finally{if(btn){btn.disabled=false;btn.textContent='💾 Save Authorized Signature'}}}
+
 async function api(path,method='GET',body){
  let r;try{r=await fetch(path,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:body?JSON.stringify(body):undefined})}
  catch(e){const x=new Error('No internet / server sleeping. Try again.');x.network=true;throw x}
@@ -1747,6 +1827,133 @@ function easyHelp(){const m=document.createElement('div');m.id='easyModal';
  <h3>First bill in 1 minute</h3><p>Items → Add Item → Sale → tap item → Save Bill → PDF → WhatsApp. Done ✅</p>
  <button class="btn" style="font-size:18px;padding:16px" onclick="document.getElementById('easyModal').remove();go('items')">Start: Add My First Item</button>`;
  document.body.appendChild(m)}
+function downloadFile(name,content,type){const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([content],{type:type||'text/plain'}));a.download=name;
+ document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
+function openExpenses(){if(!biz)return toast('Login first');renderExpenses();
+ const month=new Date().toISOString().slice(0,7);
+ const total=expenses.filter(e=>(e.date||'').startsWith(month)).reduce((s,e)=>s+e.amount_paise,0);
+ $('expenseModalBody').innerHTML=`<div class="card"><h3>💸 This month expense: ${inr(total)}</h3>
+ <p class="muted">Rent, petrol, tea, light bill — all shop kharcha here.</p>
+ <button class="btn" onclick="closeExpenses();go('more');setTimeout(()=>{$('expenseCard').scrollIntoView({behavior:'smooth'});$('expAmt').focus()},120)">➕ Add Expense</button></div>
+ <div class="card"><h3>Recent Expenses</h3>${expenses.length?expenses.slice(0,30).map(e=>`<div class="row"><div class="grow"><b>${esc(e.category||'Other')}</b><br><small class="muted">${esc(e.date||'')} · ${esc(e.method||'Cash')}${e.note?' · '+esc(e.note):''}</small></div><b class="red">− ${inr(e.amount_paise)}</b></div>`).join(''):'<p class="muted">No expenses yet.</p>'}</div>`;
+ $('expenseModal').classList.remove('hidden');window.scrollTo(0,0)}
+function closeExpenses(){$('expenseModal').classList.add('hidden')}
+function openSettings(){if(!biz)return toast('Login first');
+ const row=(icon,label,fn)=>`<button class="menurow" onclick="closeSettings();${fn}"><span class="mi">${icon}</span><span class="grow">${label}</span><span class="chev">›</span></button>`;
+ $('settingsBody').innerHTML=`<div class="card menu-card">
+ ${row('👤','Business Profile','openProfile()')}
+ ${row('🌐','Language','showLanguagePicker()')}
+ ${row('💎','Subscription / Plan — 30 days free, then ₹50/year','planPricing()')}
+ ${row('💳','Business Card','openBusinessCard()')}
+ ${row('🔐','Change Owner Code','changePin()')}
+ ${row('🗄️','Download Full Backup','downloadBackup()')}
+ ${row('📱','Install BBK App','installBBK()')}
+ ${row('❓','Help Me — Simple Steps','easyHelp()')}
+ </div><p class="muted">Login stays saved on this phone. Login again only after delete + reinstall, or after Logout.</p>`;
+ $('settingsModal').classList.remove('hidden');window.scrollTo(0,0)}
+function closeSettings(){$('settingsModal').classList.add('hidden')}
+async function openCashBank(type){const box=$('cashBankBox');if(!box)return;
+ box.innerHTML='<p class="muted">Loading…</p>';
+ try{const d=await api('/cash-bank');
+  if(type==='bank')box.innerHTML=`<div class="card"><h3>🏦 Bank Accounts</h3>${d.bankAccounts.length?d.bankAccounts.map(b=>`<div class="row"><div class="grow"><b>${esc(b.name)}</b><br><small class="muted">${esc(b.account_no||'')}</small></div><b>${inr(b.opening_balance_paise)}</b></div>`).join(''):'<p class="muted">No bank account added yet.</p>'}</div>`;
+  else if(type==='cheques')box.innerHTML=`<div class="card"><h3>🧾 Cheques</h3>${d.cheques.length?d.cheques.map(c=>`<div class="row"><div class="grow"><b>${esc(c.cheque_no)}</b> · ${esc(c.party_name||'')}<br><small class="muted">${esc(c.due_date||'')} · ${esc(c.status||'pending')}</small></div><b>${inr(c.amount_paise)}</b></div>`).join(''):'<p class="muted">No cheques yet.</p>'}</div>`;
+  else box.innerHTML=`<div class="card"><h3>💵 Cash In-Hand: ${inr(d.cashInHandPaise)}</h3><p>Cash in: <b>${inr(d.cashInPaise)}</b><br>Cash out + expenses: <b>${inr(d.cashOutPaise)}</b></p></div>`;
+ }catch(e){box.innerHTML='<p class="red">'+esc(e.message)+'</p>'}}
+async function reports(){const el=$('report');if(el)el.textContent='Loading report…';
+ try{const[s,pl,g]=await Promise.all([api('/reports/summary'),api('/reports/profit-loss'),api('/reports/gst')]);
+  const lines=[`📊 BBK Report — ${biz?.name||''}`,'',`Total sales: ${inr(s.salesPaise)}`,
+   `Total purchases: ${inr(s.purchasesPaise)}`,`Total expenses: ${inr(s.expensesPaise)}`,''];
+  if(owner)lines.push(`Gross profit: ${inr(pl.grossProfitPaise)}`,`Net profit: ${inr(pl.netProfitPaise)}`,'');
+  else lines.push('🔒 Profit locked — turn on Owner mode to see profit.','');
+  lines.push(`GST net payable (preparation): ${inr(g.gstr3bPreparation.netPayablePaise)}`,
+   'GST is preparation data only. Verify with CA before filing.');
+  if(el)el.textContent=lines.join('\n');return lines.join('\n');
+ }catch(e){if(el)el.textContent=e.message;toast(e.message)}}
+function csvCell(v){return '"'+String(v??'').replace(/"/g,'""')+'"'}
+function exportCsv(kind){let rows,name;
+ if(kind==='products'){name='bbk-items.csv';
+  rows=[['Item','Barcode','HSN','Stock','Sale Price Rs','GST %','Unit'],
+   ...products.map(p=>[p.name,p.barcode||'',p.hsn||'',p.stock??'',((p.sale_price_paise||0)/100),p.gst_rate??'',p.unit||''])]}
+ else{name='bbk-bills.csv';
+  rows=[['Bill No','Type','Date','Status','Total Rs','Paid Rs','Balance Rs'],
+   ...invoices.map(i=>[i.number,i.doc_type,i.date,i.status,(i.total_paise/100),(i.paid_paise/100),((i.total_paise-i.paid_paise)/100)])]}
+ downloadFile(name,rows.map(r=>r.map(csvCell).join(',')).join('\n'),'text/csv');
+ toast('CSV downloaded ✅')}
+async function downloadBackup(){try{const d=await api('/backup');
+  if(d.account)delete d.account.password_hash;
+  downloadFile('bbk-backup-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(d,null,2),'application/json');
+  const st=$('backupStatus');if(st)st.textContent='Backup downloaded ✅ Keep it safe.';
+  toast('Backup downloaded ✅')}catch(e){alert(e.message)}}
+function helpBBK(topic){const help={
+ bill:'How to make bill:\n1. Tap Items → add item + price\n2. Tap Sale → select item\n3. Tap Save Bill\n4. Tap PDF → WhatsApp',
+ pdf:'Send PDF on WhatsApp:\n1. Open bill\n2. Tap WA PDF\n3. Choose customer on WhatsApp\n4. Send',
+ backup:'Backup:\nMore → Backup/Restore → Download Full Backup.\nKeep the file safe. Your data also stays saved on server.',
+ login:'Forgot password:\nOn login screen tap Forgot password, or use your Owner Recovery Code.\nLogin stays saved on this phone — login again only after delete + reinstall.'};
+ alert(help[topic]||'Tap Help Me — Simple Steps on Home.')}
+function getDesktop(){alert('BBK on computer:\nOpen '+location.origin+' in computer browser.\nLogin with same email/mobile + password.\nSame items, bills and udhar will show.')}
+function activateWhatsApp(){const d=subData();
+ const text=`Namaste, I paid for BBK ${d.pendingPlan||'Pro'}${d.pendingAmount?' ₹'+d.pendingAmount+'/year':''}.\nBusiness: ${biz?.name||''}\nPlease activate my plan. I am sending payment screenshot.`;
+ try{navigator.clipboard?.writeText(text)}catch(e){}
+ window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');
+ toast('Choose BBK owner on WhatsApp, send message + screenshot')}
+function openBusinessCard(){if(!biz)return toast('Login first');
+ $('businessCardModal').classList.remove('hidden');window.scrollTo(0,0);generateBusinessCard()}
+function closeBusinessCard(){$('businessCardModal').classList.add('hidden')}
+function generateBusinessCard(){const c=$('businessCardCanvas');if(!c||!biz)return;
+ const x=c.getContext('2d'),design=$('cardDesign')?.value||'classic';
+ const presets={classic:['#ffffff','#c40f24','#17264a'],modern:['#ffffff','#1450b4','#17264a'],
+  premium:['#141414','#b8860b','#ffffff'],minimal:['#ffffff','#e8eaf0','#17264a'],green:['#ffffff','#0a7d42','#17264a']};
+ const[bg,accent,fg]=presets[design]||presets.classic;
+ x.fillStyle=bg;x.fillRect(0,0,1050,600);x.fillStyle=accent;x.fillRect(0,0,1050,26);x.fillRect(0,574,1050,26);
+ x.fillStyle=accent;x.beginPath();x.arc(130,150,72,0,7);x.fill();
+ x.fillStyle='#fff';x.font='bold 64px Arial';x.textAlign='center';
+ x.fillText((biz.name||'B').trim().slice(0,1).toUpperCase(),130,172);x.textAlign='left';
+ x.fillStyle=fg;x.font='bold 62px Arial';x.fillText(String(biz.name||'BBK').slice(0,26),240,140);
+ x.font='34px Arial';x.fillStyle=accent;
+ x.fillText(String($('cardTagline')?.value||biz.description||'').slice(0,42),242,196);
+ x.fillStyle=fg;x.font='36px Arial';let y=300;
+ const line=t=>{if(t){x.fillText(String(t).slice(0,52),70,y);y+=58}};
+ line(biz.phone?'📞 '+biz.phone+(biz.phone2?' · '+biz.phone2:''):'');
+ line(biz.email?'✉ '+biz.email:'');line(bizAddress());
+ if($('cardShowGst')?.checked)line(biz.gstin?'GSTIN: '+biz.gstin:'');
+ if($('cardShowUpi')?.checked)line(biz.upi_id?'UPI: '+biz.upi_id:'');
+ x.font='bold 30px Arial';x.fillStyle=accent;x.fillText('BBK — Business Book Keeper',70,545)}
+function downloadBusinessCard(){generateBusinessCard();const a=document.createElement('a');
+ a.href=$('businessCardCanvas').toDataURL('image/png');a.download='bbk-business-card.png';
+ document.body.appendChild(a);a.click();a.remove();toast('Business card downloaded ✅')}
+async function shareBusinessCard(){generateBusinessCard();
+ try{const blob=await new Promise(r=>$('businessCardCanvas').toBlob(r,'image/png'));
+  const file=new File([blob],'bbk-business-card.png',{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[file]}))
+   await navigator.share({files:[file],title:biz?.name||'BBK',text:(biz?.name||'')+' — business card'});
+  else{downloadBusinessCard();toast('Card downloaded — send it on WhatsApp')}
+ }catch(e){if(e.name!=='AbortError')downloadBusinessCard()}}
+function printBusinessCard(){generateBusinessCard();
+ const w=window.open('','_blank');if(!w)return downloadBusinessCard();
+ w.document.write('<html><head><title>Business Card</title></head><body style="margin:0"><img src="'+
+  $('businessCardCanvas').toDataURL('image/png')+'" style="width:3.5in;height:2in"><script>setTimeout(()=>print(),300)<\/script></body></html>');
+ w.document.close()}
+const BBK_SHORTCUTS=[['🧾 New Sale Bill',"startBill('sale')"],['🛒 New Purchase Bill',"startBill('purchase')"],
+ ['📝 Estimate / Quotation',"startBill('estimate')"],['📦 Items & Stock',"go('items')"],
+ ['👥 Parties & Udhar',"go('parties')"],['💸 Expenses','openExpenses()'],['📊 Reports',"go('more');reports()"],
+ ['📈 Dashboard',"go('dashboard')"],['👑 Sam MunafaLock Score','openSamScore()'],
+ ['🤖 BBK AI — what shop needs?',"go('home');askBBKAI('what does my shop need')"],
+ ['📦 Low Stock',"go('home');askBBKAI('low stock')"],['💰 Udhar Due',"go('home');askBBKAI('udhar due')"],
+ ['📷 Barcode Scanner',"go('billing');scanBarcode('billing')"],['🧾 Scan Supplier Invoice',"go('billing');scanBarcode('invoice')"],
+ ['💳 Business Card','openBusinessCard()'],['👤 Business Profile','openProfile()'],
+ ['💎 Subscription / Plan','planPricing()'],['⚙️ Settings','openSettings()'],
+ ['🗄️ Download Backup','downloadBackup()'],['⬇ Bills Excel/CSV',"exportCsv('invoices')"],
+ ['⬇ Items Excel/CSV',"exportCsv('products')"],['🏦 Cash & Bank',"go('more');openCashBank('cash')"],
+ ['❓ Help Me — Simple Steps','easyHelp()'],['🌐 Language','showLanguagePicker()']];
+function openHundred(){$('hundredModal').classList.remove('hidden');window.scrollTo(0,0);renderHundred()}
+function closeHundred(){$('hundredModal').classList.add('hidden')}
+function renderHundred(){const q=($('hundredSearch')?.value||'').toLowerCase();
+ const list=BBK_SHORTCUTS.filter(([label])=>label.toLowerCase().includes(q));
+ if($('hundredCount'))$('hundredCount').textContent=list.length+' quick functions — tap any';
+ if($('hundredList'))$('hundredList').innerHTML=list.length?list.map(([label,fn])=>
+  `<button class="menurow" onclick="closeHundred();${fn}"><span class="grow">${label}</span><span class="chev">›</span></button>`).join('')
+  :'<p class="muted">No function found. Try: bill, udhar, stock, backup.</p>'}
 function planPricing(){const sub=subData();const exp=sub.expiry?new Date(sub.expiry):null;const active=exp&&exp>new Date();
  const daysLeft=active?Math.max(1,Math.ceil((exp-new Date())/864e5)):0;const trialUsed=!!(sub.trialUsed||sub.expiry);
  const trialBtn=active?`<button class="btn" disabled>🎁 Free experience active — ${daysLeft} day${daysLeft===1?'':'s'} left</button>`
