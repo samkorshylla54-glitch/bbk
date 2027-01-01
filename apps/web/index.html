@@ -545,7 +545,7 @@ body.darkbbk{background:#101827;color:#eef3ff}body.darkbbk .card{background:#1a2
 <button data-nav="parties" onclick="go('parties')"><span>👥</span>Parties</button>
 <button data-nav="more" onclick="go('more')"><span>☰</span>More</button></nav>
 
-<script>const BBK_BUILD='1.4.3112-1798712862';
+<script>const BBK_BUILD='1.4.0101-1798783515';
 window.addEventListener('error',e=>{const o=document.getElementById('opening');
  if(o)o.innerHTML='<h3>BBK error</h3><p>'+(e.message||'unknown')+'</p>'});
 window.addEventListener('unhandledrejection',e=>{const o=document.getElementById('opening');
@@ -1196,7 +1196,10 @@ function billRow(i){const party=parties.find(p=>p.id===i.party_id);
 function renderBills(){const q=($('billSearch').value||'').toLowerCase();
  const list=invoices.filter(i=>!q||[i.number,i.doc_type,i.status,i.date].join(' ').toLowerCase().includes(q));
  $('bills').innerHTML=list.length?list.slice(0,30).map(billRow).join(''):'<p class="muted">No bills found.</p>'}
-async function payBill(id,total,paid){const amt=prompt('Payment amount ₹',((total-paid)/100));if(!amt)return;
+async function payBill(id,total,paid){const left=Math.max(0,total-paid);if(!left)return alert('This bill is already fully paid ✅');
+ const amt=prompt('Payment amount ₹ (left to pay ₹'+(left/100)+')',(left/100));if(!amt)return;
+ if(paise(amt)<=0)return alert('Enter payment amount more than ₹0');
+ if(paise(amt)>left)return alert('Too much. Left to pay is only ₹'+(left/100)+'. Enter ₹'+(left/100)+' or less.');
  const method=prompt('Payment method: Cash / UPI / Bank / Card','Cash')||'Cash';
  try{await api('/invoices/'+id+'/pay','POST',{amount_paise:paise(amt),method});await show()}catch(e){alert(e.message)}}
 async function cancelBill(id){if(!confirm('Cancel this bill? Stock will be reversed.'))return;

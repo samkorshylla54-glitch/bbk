@@ -768,9 +768,15 @@ const server = http.createServer(async (req, res) => {
       const b = await body(req);
       const inv = db.prepare('SELECT * FROM invoices WHERE id=? AND business_id=?').get(im[1],u.biz);
       if (!inv) return send(res, 404, {error:'Invoice not found'});
-      const paid = inv.paid_paise + (b.amount_paise||0);
+      if (inv.status === 'cancelled') return send(res, 400, {error:'This bill is cancelled. Payment not taken.'});
+      const amount = Math.round(+b.amount_paise || 0);
+      const balance = inv.total_paise - inv.paid_paise;
+      if (amount <= 0) return send(res, 400, {error:'Enter payment amount more than ₹0'});
+      if (balance <= 0) return send(res, 400, {error:'This bill is already fully paid ✅'});
+      if (amount > balance) return send(res, 400, {error:'Too much. Left to pay is only ₹' + (balance/100) + '. Enter ₹' + (balance/100) + ' or less.'});
+      const paid = inv.paid_paise + amount;
       db.prepare('INSERT INTO payments(business_id,invoice_id,party_id,direction,amount_paise,method,date) VALUES(?,?,?,?,?,?,?)')
-        .run(u.biz,im[1],inv.party_id,inv.doc_type==='purchase'?'out':'in',b.amount_paise||0,b.method||'Cash',new Date().toISOString().slice(0,10));
+        .run(u.biz,im[1],inv.party_id,inv.doc_type==='purchase'?'out':'in',amount,b.method||'Cash',new Date().toISOString().slice(0,10));
       db.prepare('UPDATE invoices SET paid_paise=?,status=? WHERE id=?')
         .run(paid,paid>=inv.total_paise?'paid':'partial',im[1]);
       return send(res, 200, db.prepare('SELECT * FROM invoices WHERE id=?').get(im[1]));
