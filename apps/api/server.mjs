@@ -579,7 +579,13 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.url === '/products' && req.method === 'POST') {
       const b = await body(req);
-      if (!b.name) return send(res, 400, {error:'Product name required'});
+      if (!b.name || !String(b.name).trim()) return send(res, 400, {error:'Item name required'});
+      if ([b.sale_price_paise,b.purchase_price_paise,b.mrp_paise].some(v=>Number(v||0)<0))
+        return send(res, 400, {error:'Item price cannot be less than ₹0. Check price.'});
+      if ([b.opening_stock,b.min_stock].some(v=>Number(v||0)<0))
+        return send(res, 400, {error:'Stock cannot be less than 0. Check stock.'});
+      if (Number(b.gst_rate||0)<0 || Number(b.gst_rate||0)>100)
+        return send(res, 400, {error:'GST % must be between 0 and 100. Check GST.'});
       const r = db.prepare(`INSERT INTO products(business_id,name,sku,barcode,hsn,gst_rate,purchase_price_paise,
         sale_price_paise,mrp_paise,opening_stock,min_stock,unit,avg_cost_paise) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`)
         .run(u.biz,b.name,b.sku||null,b.barcode||null,b.hsn||null,b.gst_rate||0,b.purchase_price_paise||0,
@@ -589,6 +595,13 @@ const server = http.createServer(async (req, res) => {
     const pm = req.url.match(/^\/products\/(\d+)(\/adjust)?$/);
     if (pm && req.method === 'PUT' && !pm[2]) {
       const b = await body(req);
+      if (!b.name || !String(b.name).trim()) return send(res, 400, {error:'Item name required'});
+      if ([b.sale_price_paise,b.purchase_price_paise,b.mrp_paise].some(v=>Number(v||0)<0))
+        return send(res, 400, {error:'Item price cannot be less than ₹0. Check price.'});
+      if (Number(b.min_stock||0)<0)
+        return send(res, 400, {error:'Stock cannot be less than 0. Check stock.'});
+      if (Number(b.gst_rate||0)<0 || Number(b.gst_rate||0)>100)
+        return send(res, 400, {error:'GST % must be between 0 and 100. Check GST.'});
       db.prepare(`UPDATE products SET name=?,sku=?,barcode=?,hsn=?,gst_rate=?,purchase_price_paise=?,sale_price_paise=?,mrp_paise=?,min_stock=?,unit=? WHERE id=? AND business_id=?`)
         .run(b.name,b.sku||null,b.barcode||null,b.hsn||null,b.gst_rate||0,b.purchase_price_paise||0,b.sale_price_paise||0,b.mrp_paise||0,b.min_stock||0,b.unit||'pcs',pm[1],u.biz);
       return send(res, 200, {ok:true});

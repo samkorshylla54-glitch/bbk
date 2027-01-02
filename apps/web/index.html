@@ -545,7 +545,7 @@ body.darkbbk{background:#101827;color:#eef3ff}body.darkbbk .card{background:#1a2
 <button data-nav="parties" onclick="go('parties')"><span>👥</span>Parties</button>
 <button data-nav="more" onclick="go('more')"><span>☰</span>More</button></nav>
 
-<script>const BBK_BUILD='1.4.0103-1798902497';
+<script>const BBK_BUILD='1.4.0104-1798902732';
 window.addEventListener('error',e=>{const o=document.getElementById('opening');
  if(o)o.innerHTML='<h3>BBK error</h3><p>'+(e.message||'unknown')+'</p>'});
 window.addEventListener('unhandledrejection',e=>{const o=document.getElementById('opening');
@@ -1717,6 +1717,9 @@ async function saveProduct(){const btn=$('saveItemBtn');if(btn.disabled)return;
  purchase_price_paise:paise($('pcost').value),opening_stock:+$('pstock').value||0,min_stock:+$('pmin').value||0,
  gst_rate:+$('pgst').value||0,hsn:$('phsn').value||null,barcode:$('pbarcode').value||null,unit:$('punit').value||'pcs'};
  if(!data.name)return alert('Item name required');
+ if(data.sale_price_paise<0||data.purchase_price_paise<0)return alert('Item price cannot be less than ₹0. Check price.');
+ if(data.opening_stock<0||data.min_stock<0)return alert('Stock cannot be less than 0. Check stock.');
+ if(data.gst_rate<0||data.gst_rate>100)return alert('GST % must be between 0 and 100. Check GST.');
  btn.disabled=true;btn.textContent='Saving...';
  try{if(editingId)await api('/products/'+editingId,'PUT',data);else await api('/products','POST',data);
   cancelEdit();await show();go('items')}catch(e){alert(e.message)}
