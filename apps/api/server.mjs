@@ -257,6 +257,10 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200,{'Content-Type':'application/pdf','Content-Disposition':'inline; filename="'+row.filename+'"','Content-Length':buf.length});
       return res.end(buf);
     }
+    if (req.url === '/official' || req.url === '/website' || req.url.startsWith('/official?') || req.url.startsWith('/website?')) {
+      res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
+      return res.end(fs.readFileSync(new URL('../web/official.html', import.meta.url),'utf8'));
+    }
     if (req.url === '/terms') {
       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
       return res.end(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -287,7 +291,7 @@ const server = http.createServer(async (req, res) => {
       <button id="dl" style="background:#e11d2e;color:#fff;border:0;padding:16px 24px;
       border-radius:14px;font-size:18px;font-weight:900;width:100%">⬇ Download / Install BBK</button>
       <p id="msg">Tap download. If Chrome does not show install, tap menu ⋮ → Install app.</p>
-      <p><a href="/">Open BBK Website</a></p>
+      <p><a href="/official">BBK Official Website</a> &nbsp; <a href="/">Open BBK</a></p>
       <script>
       let deferred=null;
       addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e});
