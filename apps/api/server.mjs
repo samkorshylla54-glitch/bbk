@@ -640,7 +640,10 @@ const server = http.createServer(async (req, res) => {
       });
       const discount = b.discount_paise || 0;
       const total = subtotal - discount + cgst + sgst + igst;
-      const paid = b.paid_paise || 0;
+      const paid = Math.round(b.paid_paise || 0);
+      if (total < 0) return send(res, 400, {error:'Bill total cannot be less than ₹0. Check discount.'});
+      if (paid < 0) return send(res, 400, {error:'Paid amount cannot be less than ₹0'});
+      if (paid > total) return send(res, 400, {error:'Too much paid. Bill total is only ₹' + (total/100) + '. Enter ₹' + (total/100) + ' or less.'});
       if (type === 'sale' && paid < total && !biz.allow_credit_sale)
         return send(res, 400, {error:'Credit sale is off in business settings'});
       // stock check for sales
@@ -710,7 +713,10 @@ const server = http.createServer(async (req, res) => {
       });
       const discount = b.discount_paise || 0;
       const total = subtotal - discount + cgst + sgst + igst;
-      const paid = b.paid_paise || 0;
+      const paid = Math.round(b.paid_paise || 0);
+      if (total < 0) return send(res, 400, {error:'Bill total cannot be less than ₹0. Check discount.'});
+      if (paid < 0) return send(res, 400, {error:'Paid amount cannot be less than ₹0'});
+      if (paid > total) return send(res, 400, {error:'Too much paid. Bill total is only ₹' + (total/100) + '. Enter ₹' + (total/100) + ' or less.'});
       if (type === 'sale' && paid < total && !biz.allow_credit_sale)
         return send(res, 400, {error:'Credit sale is off in business settings'});
       // Stock available after reversing this invoice's old movements.

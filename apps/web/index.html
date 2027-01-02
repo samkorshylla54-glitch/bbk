@@ -545,7 +545,7 @@ body.darkbbk{background:#101827;color:#eef3ff}body.darkbbk .card{background:#1a2
 <button data-nav="parties" onclick="go('parties')"><span>👥</span>Parties</button>
 <button data-nav="more" onclick="go('more')"><span>☰</span>More</button></nav>
 
-<script>const BBK_BUILD='1.4.0101-1798783515';
+<script>const BBK_BUILD='1.4.0102-1798869920';
 window.addEventListener('error',e=>{const o=document.getElementById('opening');
  if(o)o.innerHTML='<h3>BBK error</h3><p>'+(e.message||'unknown')+'</p>'});
 window.addEventListener('unhandledrejection',e=>{const o=document.getElementById('opening');
@@ -1148,6 +1148,8 @@ function renderTotals(){const t=cartTotals();
  <div class="row"><span>Balance</span><b class="${t.balance>0?'red':'green'}">${inr(t.balance)}</b></div>`}
 async function makeBill(){const btn=$('saveBillBtn');if(btn.disabled)return;if(!cart.size)return alert('Add at least one item');
  const t=cartTotals();
+ if(t.paid<0)return alert('Paid amount cannot be less than ₹0');
+ if(t.paid>t.total)return alert('Too much paid. Bill total is only '+inr(t.total)+'. Enter '+inr(t.total)+' or less in Paid ₹.');
  if(t.balance>0&&!$('billParty').value&&!$('customerName').value.trim()&&$('docType').value==='sale'&&
   !confirm('Balance '+inr(t.balance)+' will be Walk-in udhar. Select customer name for proper udhar tracking. Continue?'))return;
  const oldLabel=btn.textContent;btn.disabled=true;btn.textContent='Saving...';
